@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\Danismanlik.Application\Danismanlik.Application.csproj" />
+    <ProjectReference Include="..\Danismanlik.Infrastructure\Danismanlik.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- "dotnet ef migrations add" komutunun çalışması için başlangıç projesinde gerekir. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.10">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

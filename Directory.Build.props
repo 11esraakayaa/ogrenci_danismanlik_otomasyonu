@@ -1,0 +1,9 @@
+<Project>
+  <!-- Tüm projeler için ortak ayarlar. Burada bir kez yazılır, her .csproj tekrar etmez. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Domain hiçbir pakete bağımlı değildir: iş kavramları (Ogrenci, DanismanNotu...) burada yaşar. -->
+</Project>

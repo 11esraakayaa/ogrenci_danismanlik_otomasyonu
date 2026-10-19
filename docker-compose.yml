@@ -1,0 +1,18 @@
+# Docker ile kurulum (opsiyonel). Bilgisayarında SQL Server kurulu değilse veritabanını
+# tek komutla çalıştırmak için:  docker compose up -d
+# Uygulama ve sahte OBİS servisleri ilerleyen aşamalarda bu dosyaya eklenecek.
+services:
+  veritabani:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: danismanlik-db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${DB_SIFRE:-Gelistirme_Sifresi_123}"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - danismanlik-veri:/var/opt/mssql
+
+volumes:
+  danismanlik-veri:

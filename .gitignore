@@ -1,0 +1,17 @@
+# Derleme çıktıları
+bin/
+obj/
+
+# IDE dosyaları
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Gizli ayarlar asla repoya girmez (API anahtarı, gerçek bağlantı metni)
+appsettings.*.local.json
+.env
+
+# Yüklenen öğrenci fotoğrafları (kişisel veri)
+src/Danismanlik.Web/wwwroot/yuklemeler/
