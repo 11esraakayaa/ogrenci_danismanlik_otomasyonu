@@ -15,5 +15,9 @@ public class Personel
 
     public ICollection<DanismanAtama> DanismanAtamalari { get; set; } = new List<DanismanAtama>();
 
+    // Bizim sistemde üretilen bilgiler (OBİS'ten gelmez)
+    public DanismanOfisi? Ofis { get; set; }
+    public ICollection<OfisSaati> OfisSaatleri { get; set; } = new List<OfisSaati>();
+
     public string TamAd => $"{Unvan} {Ad} {Soyad}";
 }

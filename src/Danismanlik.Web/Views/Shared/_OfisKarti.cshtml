@@ -1,0 +1,81 @@
+@using Danismanlik.Application.Hesap
+@model (string DanismanAd, string? Eposta, OfisBilgisiDto? Ofis)
+@{
+    var simdi = DateTime.Now;
+    var ofis = Model.Ofis;
+    var acik = ofis?.AcikSaat(simdi);
+}
+<div class="d-flex gap-3 align-items-center mb-3">
+    <span class="su-avatar r1">@Gorunum.Basharfler(Model.DanismanAd.Replace("Prof. Dr. ", "").Replace("Doç. Dr. ", "").Replace("Dr. Öğr. Üyesi ", ""))</span>
+    <div class="flex-grow-1">
+        <div class="fw-bold">@Model.DanismanAd</div>
+        @if (ofis is not null && ofis.Saatler.Count > 0)
+        {
+            if (acik is not null)
+            {
+                <span class="su-durum acik">Şu an görüşme saatinde · @Gorunum.Saat(acik.Bitis)'e kadar</span>
+            }
+            else
+            {
+                <span class="su-durum kapali">Şu an görüşme saati değil</span>
+            }
+        }
+    </div>
+</div>
+
+@if (ofis?.OdaNo is not null)
+{
+    <div class="su-ofis-konum mb-3">
+        <span class="su-ikon"><i class="bi bi-geo-alt"></i></span>
+        <div>
+            <div class="small text-secondary">Ofis</div>
+            <div class="su-ofis-oda">@ofis.OdaNo</div>
+            <div class="small mt-1">@(ofis.Kat is null ? ofis.Bina : $"{ofis.Bina}, {ofis.Kat}")</div>
+            @if (ofis.YolTarifi is not null)
+            {
+                <div class="small text-secondary mt-1"><i class="bi bi-signpost-split me-1"></i>@ofis.YolTarifi</div>
+            }
+        </div>
+    </div>
+}
+
+@if (ofis is not null && ofis.Saatler.Count > 0)
+{
+    <div class="small fw-semibold text-secondary mb-2"><i class="bi bi-calendar-week me-1"></i>Öğrenci görüşme saatleri</div>
+    <div class="su-hafta mb-2">
+        @foreach (var gun in Gunler.HaftaIci)
+        {
+            var s = ofis.Saatler.FirstOrDefault(x => x.Gun == gun);
+            <div class="su-gun @(s is null ? "" : "var") @(gun == simdi.DayOfWeek ? "bugun" : "")" title="@(s?.Aciklama ?? "")">
+                <span class="ad">@Gunler.Ad(gun).Substring(0, 3)</span>
+                @if (s is null)
+                {
+                    <span>—</span>
+                }
+                else
+                {
+                    <span class="saat">@Gorunum.Saat(s.Baslangic)–@Gorunum.Saat(s.Bitis)</span>
+                }
+            </div>
+        }
+    </div>
+    @foreach (var s in ofis.Saatler.Where(x => x.Aciklama is not null))
+    {
+        <div class="small text-secondary"><strong>@Gunler.Ad(s.Gun):</strong> @s.Aciklama</div>
+    }
+}
+else
+{
+    <div class="small text-secondary">Danışmanınız henüz görüşme saatlerini girmedi.</div>
+}
+
+<div class="d-flex flex-wrap gap-2 mt-3">
+    @if (Model.Eposta is not null)
+    {
+        <a href="mailto:@Model.Eposta" class="btn btn-outline-primary btn-sm"><i class="bi bi-envelope me-1"></i>@Model.Eposta</a>
+    }
+    @if (ofis?.DahiliTelefon is not null)
+    {
+        <span class="btn btn-sm btn-light border disabled text-body"><i class="bi bi-telephone me-1"></i>Dahili @ofis.DahiliTelefon</span>
+    }
+</div>

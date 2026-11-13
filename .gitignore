@@ -15,3 +15,6 @@ appsettings.*.local.json
 
 # Yüklenen öğrenci fotoğrafları (kişisel veri)
 src/Danismanlik.Web/wwwroot/yuklemeler/
+
+# Öğrenci fotoğrafları (kişisel veri, repoya girmez)
+src/Danismanlik.Web/App_Data/

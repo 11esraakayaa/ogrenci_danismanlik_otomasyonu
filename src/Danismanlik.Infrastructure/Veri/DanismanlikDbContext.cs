@@ -21,12 +21,17 @@ public class DanismanlikDbContext(DbContextOptions<DanismanlikDbContext> options
     public DbSet<Ogrenci> Ogrenciler => Set<Ogrenci>();
     public DbSet<Personel> Personeller => Set<Personel>();
     public DbSet<DanismanAtama> DanismanAtamalari => Set<DanismanAtama>();
+    public DbSet<Ders> Dersler => Set<Ders>();
+    public DbSet<SecmeliKurali> SecmeliKurallari => Set<SecmeliKurali>();
+    public DbSet<OgrenciDers> OgrenciDersleri => Set<OgrenciDers>();
 
     // Bizim sistemde üretilen tablolar
     public DbSet<OgrenciBilgiFormu> OgrenciBilgiFormlari => Set<OgrenciBilgiFormu>();
     public DbSet<KvkkOnay> KvkkOnaylari => Set<KvkkOnay>();
     public DbSet<DanismanNotu> DanismanNotlari => Set<DanismanNotu>();
     public DbSet<Gorusme> Gorusmeler => Set<Gorusme>();
+    public DbSet<DanismanOfisi> DanismanOfisleri => Set<DanismanOfisi>();
+    public DbSet<OfisSaati> OfisSaatleri => Set<OfisSaati>();
 
     // Sistem kayıtları
     public DbSet<ErisimKaydi> ErisimKayitlari => Set<ErisimKaydi>();

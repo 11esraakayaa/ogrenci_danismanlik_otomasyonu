@@ -1,0 +1,9 @@
+@model (int OgrenciId, string AdSoyad, bool FotografVar, bool Buyuk)
+@if (Model.FotografVar)
+{
+    <img class="su-avatar @(Model.Buyuk ? "buyuk" : "")" src="@Url.Action("Getir", "Fotograf", new { id = Model.OgrenciId })" alt="@Model.AdSoyad fotoğrafı" loading="lazy" />
+}
+else
+{
+    <span class="su-avatar @(Model.Buyuk ? "buyuk" : "") @Gorunum.AvatarRengi(Model.OgrenciId)" aria-hidden="true">@Gorunum.Basharfler(Model.AdSoyad)</span>
+}

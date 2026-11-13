@@ -1,0 +1,181 @@
+@model OgrenciProfilSayfasi
+@{
+    var p = Model.Profil;
+    var h = Model.Hesap;
+    ViewData["Title"] = "Profilim";
+    var (dolu, toplam, eksikler) = Gorunum.FormDolulugu(Model.Form);
+    var oran = toplam == 0 ? 0 : (double)dolu / toplam;
+    var formEski = p.FormSonGuncelleme is DateTime fg && fg < DateTime.Now.AddMonths(-6);
+}
+
+@* ---- Üst kart: kim olduğum ---- *@
+<div class="su-hero mb-4">
+    <div class="d-flex gap-3 align-items-center flex-wrap position-relative" style="z-index:1">
+        <partial name="_Avatar" model="(p.Id, p.AdSoyad, p.FotografVar, true)" />
+        <div class="flex-grow-1">
+            <div class="small su-hero-alt">Hoş geldin,</div>
+            <h2 class="h3 fw-bold mb-1">@p.AdSoyad</h2>
+            <div class="su-hero-alt">@p.OgrenciNo · @p.Bolum · @p.Sinif. sınıf</div>
+            <div>
+                <span class="su-cip"><i class="bi bi-building"></i>@p.Fakulte</span>
+                @if (p.KvkkOnayTarihi is not null) { <span class="su-cip"><i class="bi bi-shield-check"></i>KVKK onaylı</span> }
+                @if (p.FormVar) { <span class="su-cip"><i class="bi bi-check2-circle"></i>Bilgi formu dolduruldu</span> }
+            </div>
+        </div>
+        <div class="d-flex flex-column gap-2">
+            <a asp-action="Form" class="btn btn-warning fw-semibold"><i class="bi bi-pencil-square me-1"></i>@(p.FormVar ? "Bilgilerimi güncelle" : "Bilgi formunu doldur")</a>
+            <a asp-controller="Hesabim" asp-action="Index" class="btn btn-outline-light btn-sm"><i class="bi bi-person-gear me-1"></i>Hesabım</a>
+        </div>
+    </div>
+</div>
+
+@if (!p.FormVar)
+{
+    <div class="su-dikkat kritik mb-4">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <div><strong>Bilgi formunuzu henüz doldurmadınız.</strong> Danışmanınızın size ulaşabilmesi için iletişim bilgilerinizi girmeniz gerekiyor. Yaklaşık 3 dakika sürer.</div>
+    </div>
+}
+else if (formEski)
+{
+    <div class="su-dikkat uyari mb-4">
+        <i class="bi bi-clock-history"></i>
+        <div><strong>Bilgileriniz 6 aydan uzun süredir güncellenmedi.</strong> Telefon veya adresiniz değiştiyse lütfen formu güncelleyin.</div>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        @* ---- Akademik durumum (müfredat kontrolü özeti) ---- *@
+        @if (Model.Akademik is { MufredatVar: true } ak)
+        {
+            var sorunlar = ak.Uyarilar.Where(u => u.Tur != "bilgi").ToList();
+            <div class="su-kart mb-4">
+                <div class="su-kart-baslik">
+                    <span><i class="bi bi-mortarboard me-1"></i>Akademik durumum</span>
+                    <a asp-action="AkademikDurum" class="small fw-normal">Ders planımı gör <i class="bi bi-arrow-right-short"></i></a>
+                </div>
+                <div class="su-kart-govde">
+                    <div class="d-flex flex-wrap gap-4 mb-3">
+                        <div><div class="small text-secondary">GANO</div><div class="fs-4 fw-bold text-primary">@(ak.Gano?.ToString("0.00") ?? "—")</div></div>
+                        <div><div class="small text-secondary">Tamamlanan AKTS</div><div class="fs-4 fw-bold text-primary">@ak.TamamlananAkts <small class="fs-6 text-secondary">/ @ak.MufredatAkts</small></div></div>
+                        <div><div class="small text-secondary">Eksik / kalan zorunlu ders</div><div class="fs-4 fw-bold @(ak.EksikZorunluSayisi > 0 ? "text-danger" : "text-success")">@ak.EksikZorunluSayisi</div></div>
+                    </div>
+                    @if (sorunlar.Count == 0)
+                    {
+                        <div class="su-dikkat iyi mb-0"><i class="bi bi-check-circle"></i><div>Ders planına göre eksiğin görünmüyor.</div></div>
+                    }
+                    @foreach (var u in sorunlar.Take(3))
+                    {
+                        <div class="su-dikkat @u.Tur"><i class="bi @u.Ikon"></i><div>@u.Metin</div></div>
+                    }
+                    @if (sorunlar.Count > 3)
+                    {
+                        <a asp-action="AkademikDurum" class="small">+ @(sorunlar.Count - 3) uyarı daha</a>
+                    }
+                </div>
+            </div>
+        }
+
+        @* ---- Danışmanım ---- *@
+        <div class="su-kart mb-4">
+            <div class="su-kart-baslik"><span><i class="bi bi-person-video3 me-1"></i>Danışmanım</span></div>
+            <div class="su-kart-govde">
+                @if (p.Danisman is null)
+                {
+                    <div class="text-secondary">Henüz bir danışman atanmamış. Atamalar OBİS üzerinden yapılır.</div>
+                }
+                else
+                {
+                    <partial name="_OfisKarti" model="(p.Danisman.TamAd, (string?)p.Danisman.Eposta, p.Danisman.Ofis)" />
+                }
+            </div>
+        </div>
+
+        @* ---- Bilgi formu durumu ---- *@
+        <div class="su-kart">
+            <div class="su-kart-baslik">
+                <span><i class="bi bi-ui-checks me-1"></i>Bilgi formum</span>
+                <span class="small text-secondary fw-normal">@dolu / @toplam alan dolu</span>
+            </div>
+            <div class="su-kart-govde">
+                <div class="su-ilerleme mb-2"><span style="width:@(Math.Round(oran * 100))%"></span></div>
+                @if (eksikler.Count == 0)
+                {
+                    <div class="small text-success"><i class="bi bi-check-circle me-1"></i>Tüm alanlar dolu. Teşekkürler!</div>
+                }
+                else
+                {
+                    <div class="small text-secondary mb-1">Eksik alanlar:</div>
+                    <div>
+                        @foreach (var e in eksikler) { <span class="su-etiket not">@e</span> }
+                    </div>
+                }
+                <div class="small text-secondary mt-3">
+                    Son güncelleme: @(p.FormSonGuncelleme is DateTime t ? $"{Gorunum.TarihSaat(t)} ({Gorunum.Gecen(t)})" : "—")
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        @* ---- Hesap bilgileri ---- *@
+        <div class="su-kart mb-4">
+            <div class="su-kart-baslik"><span><i class="bi bi-person-badge me-1"></i>Hesap bilgileri</span></div>
+            <div class="su-kart-govde">
+                <dl class="su-anahtar-deger mb-0">
+                    <dt>Kullanıcı adı</dt><dd>@(h?.KullaniciAdi ?? p.OgrenciNo)</dd>
+                    <dt>Kurumsal e-posta</dt><dd>@(h?.Eposta ?? "—")</dd>
+                    <dt>Fakülte</dt><dd>@p.Fakulte</dd>
+                    <dt>Bölüm</dt><dd>@p.Bolum</dd>
+                    <dt>Sınıf</dt><dd>@p.Sinif. sınıf</dd>
+                    <dt>Son giriş</dt>
+                    <dd>
+                        @{ var sonGiris = h?.SonGirisler.Skip(1).FirstOrDefault(); }
+                        @(sonGiris is null ? "İlk girişiniz" : $"{Gorunum.TarihSaat(sonGiris.Tarih)}")
+                    </dd>
+                </dl>
+                <div class="small text-secondary border-top mt-3 pt-2"><i class="bi bi-info-circle me-1"></i>Ad, numara, bölüm ve sınıf OBİS'ten alınır. Hatalıysa öğrenci işleri ile iletişime geçin.</div>
+            </div>
+        </div>
+
+        @* ---- Fotoğraf ---- *@
+        <div class="su-kart mb-4">
+            <div class="su-kart-baslik"><span><i class="bi bi-camera me-1"></i>Fotoğrafım</span></div>
+            <div class="su-kart-govde">
+                @if (p.FormVar)
+                {
+                    <form asp-action="FotografYukle" method="post" enctype="multipart/form-data">
+                        <label for="fotograf" class="form-label small fw-semibold">Vesikalık fotoğraf (JPG veya PNG, en fazla 2 MB)</label>
+                        <div class="input-group">
+                            <input type="file" class="form-control" id="fotograf" name="fotograf" accept=".jpg,.jpeg,.png" required />
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-upload"></i></button>
+                        </div>
+                    </form>
+                    <div class="small text-secondary mt-2">Fotoğrafınızı sadece danışmanınız ve bölüm başkanınız görebilir.</div>
+                }
+                else
+                {
+                    <div class="text-secondary small">Fotoğraf yükleyebilmek için önce bilgi formunu doldurun.</div>
+                }
+            </div>
+        </div>
+
+        @* ---- KVKK ---- *@
+        <div class="su-kart">
+            <div class="su-kart-baslik"><span><i class="bi bi-shield-check me-1"></i>Kişisel verilerim</span></div>
+            <div class="su-kart-govde small">
+                @if (p.KvkkOnayTarihi is DateTime kt)
+                {
+                    <div>KVKK aydınlatma metnini <strong>@Gorunum.TarihSaat(kt)</strong> tarihinde onayladınız.</div>
+                }
+                else
+                {
+                    <div>KVKK aydınlatma metnini henüz onaylamadınız.</div>
+                }
+                <div class="mt-1">Bilgilerinizi yalnızca danışmanınız ve bölüm başkanınız görebilir; her erişim kayıt altına alınır.</div>
+                <a asp-action="Kvkk" class="d-inline-block mt-2">Aydınlatma metnini görüntüle</a>
+            </div>
+        </div>
+    </div>
+</div>

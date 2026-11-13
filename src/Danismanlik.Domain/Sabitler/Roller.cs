@@ -12,6 +12,20 @@ public static class Roller
     public const string FakulteYoneticisi = "FakulteYoneticisi";
     public const string SistemYoneticisi = "SistemYoneticisi";
 
+    // [Authorize(Roles = ...)] virgülle ayrılmış sabit metin ister.
+    public const string Yoneticiler = BolumBaskani + "," + FakulteYoneticisi;
+    public const string OgrenciGorebilenler = Danisman + "," + BolumBaskani + "," + FakulteYoneticisi;
+
     public static readonly IReadOnlyList<string> Hepsi =
         [Ogrenci, Danisman, BolumBaskani, FakulteYoneticisi, SistemYoneticisi];
+
+    public static string GorunenAd(string rol) => rol switch
+    {
+        Ogrenci => "Öğrenci",
+        Danisman => "Danışman",
+        BolumBaskani => "Bölüm Başkanı",
+        FakulteYoneticisi => "Fakülte Yöneticisi",
+        SistemYoneticisi => "Sistem Yöneticisi",
+        _ => rol
+    };
 }

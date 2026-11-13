@@ -1,0 +1,304 @@
+@model OgrenciDetaySayfasi
+@{
+    var o = Model.Ogrenci;
+    var form = o.Form;
+    ViewData["Title"] = o.AdSoyad;
+    ViewData["Ust"] = "Öğrenciler";
+    ViewData["UstAdres"] = Url.Action("Index");
+    string Sekme(string ad) => Model.Sekme == ad ? "active" : "";
+    string Panel(string ad) => Model.Sekme == ad ? "show active" : "";
+
+    // Öğrenci için dikkat edilmesi gereken durumlar (Özet kutusunda gösterilir).
+    var dikkat = new List<(string Tur, string Ikon, string Metin)>();
+    if (form is null)
+        dikkat.Add(("kritik", "bi-exclamation-octagon", "Bilgi formu doldurulmamış; güncel iletişim bilgisi yok."));
+    else
+    {
+        if (form.BursIhtiyaci && form.GelirAraligi == GelirAraligi.AsgariUcretinAltinda)
+            dikkat.Add(("kritik", "bi-cash-coin", "Burs ihtiyacı var ve aile geliri asgari ücretin altında."));
+        else if (form.BursIhtiyaci)
+            dikkat.Add(("uyari", "bi-cash-coin", "Burs ihtiyacı bildirdi."));
+        if (form.EkIsteCalisiyor)
+            dikkat.Add(("uyari", "bi-briefcase", "Ek işte çalışıyor" + (form.EkIsAciklamasi is null ? "." : $": {form.EkIsAciklamasi}")));
+        if (o.FormSonGuncelleme is DateTime fg && fg < DateTime.Now.AddMonths(-6))
+            dikkat.Add(("bilgi", "bi-clock-history", $"Bilgiler {Gorunum.Gecen(fg)} güncellendi; eski olabilir."));
+    }
+    var devamsizlik = o.Notlar.FirstOrDefault(n => n.Kategori == NotKategorisi.Devamsizlik && n.Tarih >= DateTime.Now.AddDays(-Oncelik.DevamsizlikGunSiniri));
+    if (devamsizlik is not null)
+        dikkat.Add(("kritik", "bi-calendar-x", $"Son dönemde devamsızlık notu var ({Gorunum.Gecen(devamsizlik.Tarih)})."));
+
+    // Müfredat kontrolünden gelen kritik/uyarı sayısı: sekme rozetinde ve dikkat kutusunda gösterilir.
+    var akademikSorun = Model.Akademik?.Uyarilar.Count(u => u.Tur != "bilgi") ?? 0;
+    if (Model.Akademik?.EksikZorunluSayisi > 0)
+        dikkat.Add(("kritik", "bi-journal-x", $"{Model.Akademik.EksikZorunluSayisi} zorunlu ders eksik veya kalınmış, tekrar alınmamış (Akademik durum sekmesi)."));
+    if (Model.Akademik?.Gano is decimal gano && gano < Danismanlik.Application.Akademik.AkademikAnaliz.MezuniyetGanoSiniri)
+        dikkat.Add(("uyari", "bi-graph-down-arrow", $"GANO {gano:0.00}: mezuniyet için gereken 2,00'nin altında."));
+
+    var sonNot = o.Notlar.FirstOrDefault();
+    var sonGorusme = o.Gorusmeler.FirstOrDefault();
+}
+
+@* Bilgi kartlarında tekrar eden "etiket — değer" satırı *@
+@functions {
+    private Microsoft.AspNetCore.Html.IHtmlContent Satir(string etiket, string? deger, bool blok = false)
+    {
+        var bos = string.IsNullOrWhiteSpace(deger);
+        var html = $"<div class=\"su-satir{(blok ? " blok" : "")}\"><span class=\"su-satir-etiket\">{System.Net.WebUtility.HtmlEncode(etiket)}</span>"
+                 + $"<span class=\"su-satir-deger{(bos ? " bos" : "")}\">{(bos ? "Belirtilmemiş" : System.Net.WebUtility.HtmlEncode(deger))}</span></div>";
+        return new Microsoft.AspNetCore.Html.HtmlString(html);
+    }
+}
+
+<div class="su-kart mb-4">
+    <div class="su-kart-govde">
+        <div class="su-profil-ust">
+            <partial name="_Avatar" model="(o.Id, o.AdSoyad, o.FotografVar, true)" />
+            <div class="flex-grow-1">
+                <h2 class="h4 fw-bold mb-1">@o.AdSoyad</h2>
+                <div class="text-secondary">@o.OgrenciNo · @o.Bolum · @o.Sinif. sınıf</div>
+                <div>
+                    <span class="su-cip"><i class="bi bi-mortarboard"></i>@o.KayitDurumu.Ad()</span>
+                    @if (o.AktifDanisman is not null) { <span class="su-cip"><i class="bi bi-person-video3"></i>@o.AktifDanisman</span> }
+                    @if (form is null) { <span class="su-etiket eksik">Bilgi formu yok</span> }
+                    @if (form?.BursIhtiyaci == true) { <span class="su-etiket burs">Burs ihtiyacı</span> }
+                    @if (form?.EkIsteCalisiyor == true) { <span class="su-etiket ekis">Ek işte çalışıyor</span> }
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                @if (!string.IsNullOrWhiteSpace(form?.CepTelefonu))
+                {
+                    <a class="btn btn-primary btn-sm" href="tel:@form.CepTelefonu.Replace(" ", "")"><i class="bi bi-telephone me-1"></i>@form.CepTelefonu</a>
+                }
+                <a class="btn btn-outline-primary btn-sm" href="mailto:@OgrenciEpostasi.Uret(o.OgrenciNo)"><i class="bi bi-envelope me-1"></i>Okul e-postası</a>
+                @if (Model.NotEkleyebilir)
+                {
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.querySelector('[data-bs-target=&quot;#notlar&quot;]').click();document.getElementById('Icerik').focus();"><i class="bi bi-journal-plus me-1"></i>Not ekle</button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<ul class="nav nav-tabs" role="tablist">
+    <li class="nav-item" role="presentation"><button class="nav-link @Sekme("bilgiler")" data-bs-toggle="tab" data-bs-target="#bilgiler" type="button" role="tab"><i class="bi bi-person-lines-fill me-1"></i>Bilgiler</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link @Sekme("akademik")" data-bs-toggle="tab" data-bs-target="#akademik" type="button" role="tab"><i class="bi bi-mortarboard me-1"></i>Akademik durum @if (akademikSorun > 0) { <span class="badge text-bg-danger">@akademikSorun</span> }</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link @Sekme("notlar")" data-bs-toggle="tab" data-bs-target="#notlar" type="button" role="tab"><i class="bi bi-journal-text me-1"></i>Notlar <span class="badge text-bg-secondary">@o.Notlar.Count</span></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link @Sekme("gorusmeler")" data-bs-toggle="tab" data-bs-target="#gorusmeler" type="button" role="tab"><i class="bi bi-chat-dots me-1"></i>Görüşmeler <span class="badge text-bg-secondary">@o.Gorusmeler.Count</span></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link @Sekme("gecmis")" data-bs-toggle="tab" data-bs-target="#gecmis" type="button" role="tab"><i class="bi bi-clock-history me-1"></i>Danışmanlık geçmişi</button></li>
+</ul>
+
+<div class="tab-content su-kart border-top-0" style="border-top-left-radius:0;border-top-right-radius:0">
+    @* ---------------- BİLGİLER ---------------- *@
+    <div class="tab-pane fade @Panel("bilgiler") su-kart-govde" id="bilgiler" role="tabpanel">
+        <div class="row g-3">
+            <div class="col-xl-8">
+                @if (form is null)
+                {
+                    <div class="su-dikkat kritik">
+                        <i class="bi bi-exclamation-octagon"></i>
+                        <div>Öğrenci bilgi formunu henüz doldurmadı. Form doldurulduğunda iletişim, barınma ve maddi durum bilgileri burada görünecek. Okul e-postası ile hatırlatma gönderebilirsiniz.</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="su-sutun">
+                                <div class="su-bolum">
+                                    <div class="su-bolum-baslik"><span class="su-ikon"><i class="bi bi-telephone"></i></span>İletişim</div>
+                                    @Satir("Cep telefonu", form.CepTelefonu)
+                                    @Satir("Kişisel e-posta", form.Eposta)
+                                    @Satir("Okul e-postası", OgrenciEpostasi.Uret(o.OgrenciNo))
+                                    @Satir("İl", form.Il)
+                                    @Satir("Adres", form.Adres, blok: true)
+                                </div>
+                                <div class="su-bolum">
+                                    <div class="su-bolum-baslik"><span class="su-ikon altin"><i class="bi bi-house"></i></span>Barınma ve maddi durum</div>
+                                    @Satir("Kaldığı yer", form.BarinmaTuru.Ad())
+                                    @Satir("Aile geliri", form.GelirAraligi.Ad())
+                                    @Satir("Aldığı burs", form.BursDurumu)
+                                    @Satir("Burs ihtiyacı", form.BursIhtiyaci ? "Var" : "Yok")
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="su-sutun">
+                                <div class="su-bolum">
+                                    <div class="su-bolum-baslik"><span class="su-ikon mor"><i class="bi bi-life-preserver"></i></span>Acil durum</div>
+                                    @Satir("Ulaşılacak kişi", form.AcilDurumKisi)
+                                    @Satir("Telefon", form.AcilDurumTelefon)
+                                </div>
+                                <div class="su-bolum">
+                                    <div class="su-bolum-baslik"><span class="su-ikon yesil"><i class="bi bi-briefcase"></i></span>Çalışma durumu</div>
+                                    @Satir("Ek işte çalışıyor mu?", form.EkIsteCalisiyor ? "Evet" : "Hayır")
+                                    @if (form.EkIsteCalisiyor)
+                                    {
+                                        @Satir("İş ve saatler", form.EkIsAciklamasi, blok: true)
+                                    }
+                                </div>
+                                <div class="su-bolum">
+                                    <div class="su-bolum-baslik"><span class="su-ikon"><i class="bi bi-lightbulb"></i></span>Öğrenciyi tanıma</div>
+                                    @Satir("İlgi alanları", form.IlgiAlanlari, blok: true)
+                                    @Satir("Kariyer hedefi", form.KariyerHedefi, blok: true)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="col-xl-4">
+                <div class="su-bolum mb-3">
+                    <div class="su-bolum-baslik"><span class="su-ikon altin"><i class="bi bi-flag"></i></span>Dikkat edilecekler</div>
+                    <div class="p-3 pb-2">
+                        @if (dikkat.Count == 0)
+                        {
+                            <div class="su-dikkat iyi"><i class="bi bi-check-circle"></i><div>Öne çıkan bir risk görünmüyor.</div></div>
+                        }
+                        @foreach (var d in dikkat)
+                        {
+                            <div class="su-dikkat @d.Tur"><i class="bi @d.Ikon"></i><div>@d.Metin</div></div>
+                        }
+                    </div>
+                </div>
+
+                <div class="su-bolum">
+                    <div class="su-bolum-baslik"><span class="su-ikon"><i class="bi bi-activity"></i></span>Son hareketler</div>
+                    @Satir("Son not", sonNot is null ? null : $"{Gorunum.Gecen(sonNot.Tarih)} · {sonNot.Kategori.Ad()}")
+                    @Satir("Son görüşme", sonGorusme is null ? null : $"{Gorunum.Gecen(sonGorusme.Tarih)} · {sonGorusme.Konu}")
+                    @Satir("Form güncelleme", o.FormSonGuncelleme is DateTime t ? Gorunum.Gecen(t) : null)
+                    @Satir("KVKK onayı", o.KvkkOnayTarihi is DateTime kt ? Gorunum.Tarih(kt) : null)
+                </div>
+                <div class="small text-secondary mt-2"><i class="bi bi-shield-check me-1"></i>Bu sayfayı görüntülemeniz erişim kayıtlarına işlendi.</div>
+            </div>
+        </div>
+    </div>
+
+    @* ---------------- AKADEMİK DURUM (transkript + müfredat kontrolü) ---------------- *@
+    <div class="tab-pane fade @Panel("akademik") su-kart-govde" id="akademik" role="tabpanel">
+        @if (Model.Akademik is not null)
+        {
+            <partial name="_AkademikDurum" model="(Model.Akademik, false)" />
+        }
+    </div>
+
+    @* ---------------- NOTLAR ---------------- *@
+    <div class="tab-pane fade @Panel("notlar") su-kart-govde" id="notlar" role="tabpanel">
+        @if (Model.NotEkleyebilir)
+        {
+            <form asp-action="NotEkle" method="post" class="mb-4 p-3 rounded" style="background:var(--su-lacivert-acik)">
+                <input type="hidden" name="OgrenciId" value="@o.Id" />
+                <div class="row g-2">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold" for="Kategori">Kategori</label>
+                        <select class="form-select" id="Kategori" name="Kategori" asp-items="Html.GetEnumSelectList<NotKategorisi>()"></select>
+                    </div>
+                    <div class="col-md-9">
+                        <label class="form-label small fw-semibold" for="Icerik">Not</label>
+                        <textarea class="form-control" id="Icerik" name="Icerik" rows="2" maxlength="4000" required placeholder="Örn. Devamsızlık sınırına yaklaştı, görüşmeye çağrıldı."></textarea>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <span class="small text-secondary"><i class="bi bi-lock me-1"></i>Notları öğrenci göremez; danışmanı ve bölüm başkanı görür.</span>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Not ekle</button>
+                </div>
+            </form>
+        }
+
+        @if (o.Notlar.Count == 0)
+        {
+            <div class="text-secondary text-center py-4">Bu öğrenci için henüz not alınmamış.</div>
+        }
+        @foreach (var n in o.Notlar)
+        {
+            var benim = n.YazanPersonelId == Model.BenimPersonelId;
+            var onceki = o.AktifDanismanId is not null && n.YazanPersonelId != o.AktifDanismanId;
+            <div class="su-not">
+                <div class="su-not-ust">
+                    <span>
+                        <span class="su-etiket not">@n.Kategori.Ad()</span>
+                        <strong class="text-body">@n.Yazan</strong>
+                        @if (benim) { <span class="su-etiket ekis">Siz</span> }
+                        else if (onceki) { <span class="su-etiket onceki">Önceki danışman / yönetici</span> }
+                    </span>
+                    <span class="d-flex align-items-center gap-2">
+                        @Gorunum.TarihSaat(n.Tarih)
+                        @if (benim)
+                        {
+                            <form asp-action="NotSil" method="post" onsubmit="return confirm('Bu notu silmek istediğinize emin misiniz?');">
+                                <input type="hidden" name="id" value="@n.Id" />
+                                <input type="hidden" name="ogrenciId" value="@o.Id" />
+                                <button type="submit" class="btn btn-link btn-sm text-danger p-0" title="Notu sil"><i class="bi bi-trash"></i></button>
+                            </form>
+                        }
+                    </span>
+                </div>
+                <div style="white-space:pre-line">@n.Icerik</div>
+            </div>
+        }
+    </div>
+
+    @* ---------------- GÖRÜŞMELER ---------------- *@
+    <div class="tab-pane fade @Panel("gorusmeler") su-kart-govde" id="gorusmeler" role="tabpanel">
+        @if (Model.NotEkleyebilir)
+        {
+            <form asp-action="GorusmeEkle" method="post" class="mb-4 p-3 rounded" style="background:var(--su-lacivert-acik)">
+                <input type="hidden" name="OgrenciId" value="@o.Id" />
+                <div class="row g-2">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold" for="Tarih">Tarih</label>
+                        <input type="datetime-local" class="form-control" id="Tarih" name="Tarih" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold" for="Konu">Konu</label>
+                        <input class="form-control" id="Konu" name="Konu" maxlength="200" required placeholder="Örn. Ders seçimi" />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold" for="Sonuc">Sonuç</label>
+                        <input class="form-control" id="Sonuc" name="Sonuc" maxlength="2000" placeholder="Görüşmede ne kararlaştırıldı?" />
+                    </div>
+                </div>
+                <div class="text-end mt-2">
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Görüşme kaydet</button>
+                </div>
+            </form>
+        }
+
+        @if (o.Gorusmeler.Count == 0)
+        {
+            <div class="text-secondary text-center py-4">Kayıtlı görüşme yok.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table su-tablo">
+                    <thead><tr><th>Tarih</th><th>Konu</th><th>Sonuç</th><th>Görüşen</th></tr></thead>
+                    <tbody>
+                        @foreach (var g in o.Gorusmeler)
+                        {
+                            <tr><td class="text-nowrap">@Gorunum.TarihSaat(g.Tarih)</td><td>@g.Konu</td><td>@(string.IsNullOrWhiteSpace(g.Sonuc) ? "—" : g.Sonuc)</td><td class="text-nowrap">@g.Danisman</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    @* ---------------- DANIŞMANLIK GEÇMİŞİ ---------------- *@
+    <div class="tab-pane fade @Panel("gecmis") su-kart-govde" id="gecmis" role="tabpanel">
+        <p class="text-secondary small">Danışman atamaları OBİS'ten okunur. Danışman değiştiğinde eski kayıt silinmez; notlar öğrenciye bağlı olduğu için yeni danışman eski notları da görür.</p>
+        <div class="su-zaman">
+            @foreach (var a in o.Atamalar)
+            {
+                <div class="su-zaman-oge @(a.Bitis is null ? "aktif" : "")">
+                    <div class="fw-semibold">@a.Danisman @if (a.Bitis is null) { <span class="su-etiket burs">Aktif danışman</span> }</div>
+                    <div class="small text-secondary">@Gorunum.Tarih(a.Baslangic) – @(a.Bitis is DateOnly b ? Gorunum.Tarih(b) : "devam ediyor")</div>
+                </div>
+            }
+        </div>
+        @if (o.AktifDanismanEposta is not null)
+        {
+            <div class="small mt-2"><i class="bi bi-envelope me-1"></i>Aktif danışman e-postası: <a href="mailto:@o.AktifDanismanEposta">@o.AktifDanismanEposta</a></div>
+        }
+    </div>
+</div>

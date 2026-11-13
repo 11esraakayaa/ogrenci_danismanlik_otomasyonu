@@ -21,7 +21,7 @@ Bağımlılık yönü: `Web → Infrastructure → Application → Domain`. İç
 ## Kurulum (Windows)
 
 1. **.NET 8 SDK**: https://dotnet.microsoft.com/download/dotnet/8.0 → kurduktan sonra `dotnet --version` 8.x göstermeli.
-2. **SQL Server 2022 Express** (ücretsiz): kurulumda *Basic* seçeneği yeterli. Örnek adı `SQLEXPRESS` olur.
+2. **SQL Server 2022 Express** (ücretsiz): kurulumda *Basic* seçeneği yeterli. Express kurduysan bağlantı metninde `localhost` yerine `localhost\SQLEXPRESS` yaz.
 3. **SQL Server Management Studio (SSMS)**: tabloları ve veriyi görsel olarak incelemek için.
 4. **VS Code** + **C# Dev Kit** eklentisi (veya Rider).
 5. **Git**.
@@ -50,17 +50,32 @@ SQL Server örneğinin adı farklıysa `src/Danismanlik.Web/appsettings.Developm
 Docker kullanıyorsan `docker compose up -d` ile veritabanını başlatıp bağlantı metnini
 `Server=localhost,1433;Database=DanismanlikDb;User Id=sa;Password=Gelistirme_Sifresi_123;TrustServerCertificate=True` yapabilirsin.
 
-## Demo kullanıcılar
+## Demo kullanıcılar ve ekranlar
 
-Tüm demo kullanıcıların şifresi: `Demo123!`
+Tüm demo kullanıcıların şifresi: `Demo123!` (giriş sayfasında da listelenir, sadece geliştirme ortamında).
 
-| Kullanıcı adı | Rol |
-| --- | --- |
-| `admin` | Sistem yöneticisi (bilgi işlem) |
-| `100001` | Bilgisayar Müh. bölüm başkanı + danışman |
-| `100002` | Mühendislik Fakültesi yöneticisi + danışman |
-| `100003` – `100030` | Danışman |
-| Öğrenci numarası (örn. `260010001`) | Öğrenci |
+| Kullanıcı adı | Rol | Açılan ekranlar |
+| --- | --- | --- |
+| `260010001` | Öğrenci (1. sınıf) | Profilim, KVKK onayı, 4 adımlı bilgi formu |
+| `230010009` | Öğrenci (4. sınıf) | Akademik Durumum: eksik / kalan / unutulan dersler ve uyarılar |
+| `100017` | Danışman (230010009'un danışmanı) | Öğrencilerim, öğrenci detayı (Akademik durum sekmesi dahil) |
+| `100001` | Bilgisayar Müh. bölüm başkanı + danışman | Rol değiştirme, bölüm özeti, danışman yükü, Excel'e aktarma |
+| `100002` | Teknoloji Fakültesi dekanı + danışman | Rol değiştirme, fakülte çapında özet |
+| `admin` | Sistem yöneticisi (bilgi işlem) | Sistem özeti, kullanıcılar, KVKK erişim kayıtları, OBİS senkronizasyonu |
+
+Bilgisayar Mühendisliği öğretim üyelerinin ad ve unvanları bölümün herkese açık sayfasından alınmıştır;
+öğrenciler, notlar, adresler ve telefonlar uydurmadır. Ders planı: `Infrastructure/Veri/Tohum/SelcukBmMufredati.cs`.
+
+### Demo veritabanını sıfırlama
+
+```bash
+dotnet ef database drop -f --project src/Danismanlik.Infrastructure --startup-project src/Danismanlik.Web
+dotnet run --project src/Danismanlik.Web
+```
+
+Proje raporu ve Bilgi İşlem API talebi: `docs/Ogrenci_Danismanlik_Proje_Raporu.docx`.
+
+Yetki kuralları tek yerde toplanmıştır: `Infrastructure/Servisler/OgrenciErisimi.cs`.
 
 ## Bilgi işleme devir notları
 

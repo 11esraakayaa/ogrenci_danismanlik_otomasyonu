@@ -1,0 +1,123 @@
+@using Danismanlik.Application.Hesap
+@model ErisimKayitlariSonucu
+@{
+    ViewData["Title"] = "Erişim Kayıtları";
+    var f = ViewData["Filtre"] as ErisimFiltre ?? new ErisimFiltre();
+    var bugun = DateTime.Today;
+    string Tarih(DateTime? t) => t?.ToString("yyyy-MM-dd") ?? "";
+    string Secili(string? islem) => f.Islem == islem ? "secili" : "";
+
+    // İşlem türüne göre rozet rengi
+    string Rozet(string islem) =>
+        islem == ErisimIslemleri.Giris ? "ekis" :
+        islem == ErisimIslemleri.OgrenciDetay ? "burs" :
+        islem.StartsWith(ErisimIslemleri.DisaAktarim) ? "oncelik" : "not";
+}
+
+<p class="text-secondary">KVKK gereği öğrenci kişisel verisine yapılan her erişim burada listelenir: kim, hangi öğrenciye, ne zaman, hangi IP adresinden baktı. Kayıtlar değiştirilemez ve silinemez.</p>
+
+@* İşlem türü kartları: tıklayınca o türe filtreler (diğer filtreler korunur) *@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <a class="su-sayac @Secili(null)" asp-route-arama="@f.Arama" asp-route-rol="@f.Rol" asp-route-baslangic="@Tarih(f.Baslangic)" asp-route-bitis="@Tarih(f.Bitis)">
+            <div class="su-sayac-sayi">@(Model.GirisSayisi + Model.GoruntulemeSayisi + Model.DisaAktarimSayisi)</div>
+            <div class="su-sayac-etiket">Tüm kayıtlar</div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a class="su-sayac @Secili("giris")" asp-route-islem="giris" asp-route-arama="@f.Arama" asp-route-rol="@f.Rol" asp-route-baslangic="@Tarih(f.Baslangic)" asp-route-bitis="@Tarih(f.Bitis)">
+            <div class="su-sayac-sayi">@Model.GirisSayisi</div>
+            <div class="su-sayac-etiket"><i class="bi bi-box-arrow-in-right me-1"></i>Sisteme giriş</div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a class="su-sayac altin @Secili("goruntuleme")" asp-route-islem="goruntuleme" asp-route-arama="@f.Arama" asp-route-rol="@f.Rol" asp-route-baslangic="@Tarih(f.Baslangic)" asp-route-bitis="@Tarih(f.Bitis)">
+            <div class="su-sayac-sayi">@Model.GoruntulemeSayisi</div>
+            <div class="su-sayac-etiket"><i class="bi bi-eye me-1"></i>Öğrenci bilgisi görüntüleme</div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a class="su-sayac kritik @Secili("disa-aktarma")" asp-route-islem="disa-aktarma" asp-route-arama="@f.Arama" asp-route-rol="@f.Rol" asp-route-baslangic="@Tarih(f.Baslangic)" asp-route-bitis="@Tarih(f.Bitis)">
+            <div class="su-sayac-sayi">@Model.DisaAktarimSayisi</div>
+            <div class="su-sayac-etiket"><i class="bi bi-download me-1"></i>Dışa aktarma (Excel)</div>
+        </a>
+    </div>
+</div>
+
+<div class="su-kart mb-4">
+    <div class="su-kart-govde">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-lg-4">
+                <label class="form-label small fw-semibold" for="Arama">Ara</label>
+                <input class="form-control" id="Arama" name="Arama" value="@f.Arama" placeholder="Kullanıcı, öğrenci adı/no veya IP" />
+            </div>
+            <div class="col-6 col-lg-2">
+                <label class="form-label small fw-semibold" for="Islem">İşlem</label>
+                <select class="form-select" id="Islem" name="Islem">
+                    <!option value="">Tümü</!option>
+                    <!option value="giris" selected="@(f.Islem == "giris")">Sisteme giriş</!option>
+                    <!option value="goruntuleme" selected="@(f.Islem == "goruntuleme")">Öğrenci görüntüleme</!option>
+                    <!option value="disa-aktarma" selected="@(f.Islem == "disa-aktarma")">Dışa aktarma</!option>
+                </select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label class="form-label small fw-semibold" for="Rol">Kullanıcı rolü</label>
+                <select class="form-select" id="Rol" name="Rol">
+                    <!option value="">Tümü</!option>
+                    @foreach (var r in Roller.Hepsi)
+                    {
+                        <!option value="@r" selected="@(f.Rol == r)">@Roller.GorunenAd(r)</!option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label class="form-label small fw-semibold" for="Baslangic">Başlangıç</label>
+                <input type="date" class="form-control" id="Baslangic" name="Baslangic" value="@Tarih(f.Baslangic)" />
+            </div>
+            <div class="col-6 col-lg-2">
+                <label class="form-label small fw-semibold" for="Bitis">Bitiş</label>
+                <input type="date" class="form-control" id="Bitis" name="Bitis" value="@Tarih(f.Bitis)" />
+            </div>
+            <div class="col-12 d-flex justify-content-end gap-2">
+                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-funnel me-1"></i>Filtrele</button>
+                <a asp-action="ErisimKayitlari" class="btn btn-outline-secondary" title="Filtreleri temizle"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+        <div class="d-flex flex-wrap gap-2 mt-3 small">
+            <span class="text-secondary">Hızlı tarih:</span>
+            <a asp-route-islem="@f.Islem" asp-route-rol="@f.Rol" asp-route-arama="@f.Arama" asp-route-baslangic="@Tarih(bugun)" asp-route-bitis="@Tarih(bugun)">Bugün</a>
+            <a asp-route-islem="@f.Islem" asp-route-rol="@f.Rol" asp-route-arama="@f.Arama" asp-route-baslangic="@Tarih(bugun.AddDays(-6))" asp-route-bitis="@Tarih(bugun)">Son 7 gün</a>
+            <a asp-route-islem="@f.Islem" asp-route-rol="@f.Rol" asp-route-arama="@f.Arama" asp-route-baslangic="@Tarih(bugun.AddDays(-29))" asp-route-bitis="@Tarih(bugun)">Son 30 gün</a>
+            <a asp-route-islem="@f.Islem" asp-route-rol="@f.Rol" asp-route-arama="@f.Arama">Tüm zamanlar</a>
+        </div>
+    </div>
+</div>
+
+<div class="su-kart">
+    <div class="su-kart-baslik"><span>@Model.Kayitlar.Toplam kayıt</span></div>
+    @if (Model.Kayitlar.Toplam == 0)
+    {
+        <div class="su-kart-govde text-secondary">Bu filtrelere uyan erişim kaydı yok.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table su-tablo">
+                <thead><tr><th>Tarih</th><th>Kullanıcı</th><th>İşlem</th><th>Öğrenci</th><th>IP</th></tr></thead>
+                <tbody>
+                    @foreach (var e in Model.Kayitlar.Kayitlar)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@Gorunum.TarihSaat(e.Tarih)<div class="small text-secondary">@Gorunum.Gecen(e.Tarih)</div></td>
+                            <td>@e.Kullanici<div class="small text-secondary">@e.KullaniciAdi</div></td>
+                            <td><span class="su-etiket @Rozet(e.Islem)">@e.Islem</span></td>
+                            <td>@(e.OgrenciNo is null ? "—" : $"{e.OgrenciNo} · {e.OgrenciAdSoyad}")</td>
+                            <td class="small text-secondary">@e.IpAdresi</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Sayfalama" model="(Model.Kayitlar.Sayfa, Model.Kayitlar.ToplamSayfa)" />

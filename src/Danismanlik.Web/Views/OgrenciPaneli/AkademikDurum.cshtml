@@ -1,0 +1,11 @@
+@using Danismanlik.Application.Akademik
+@model AkademikDurumDto
+@{
+    ViewData["Title"] = "Akademik Durumum";
+    ViewData["Ust"] = "Profilim";
+    ViewData["UstAdres"] = Url.Action("Index");
+}
+
+<p class="text-secondary">Aldığın dersler bölümünün ders planıyla karşılaştırılır. Kaldığın, unuttuğun ya da hiç almadığın zorunlu dersler ve eksik seçmeliler burada uyarı olarak görünür. Ders kaydından önce bu sayfaya bakmanı öneririz; sorun varsa danışmanınla görüş.</p>
+
+<partial name="_AkademikDurum" model="(Model, true)" />

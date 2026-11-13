@@ -1,0 +1,202 @@
+@model OgrenciListeSayfasi
+@{
+    var f = Model.Filtre;
+    var dn = Model.SeciliDanisman;
+    ViewData["Title"] = dn is not null ? dn.TamAd : Model.DanismanSutunuGoster ? "Öğrenciler" : "Öğrencilerim";
+    if (dn is not null)
+    {
+        ViewData["Ust"] = "Bölüm Özeti";
+        ViewData["UstAdres"] = Url.Action("Index", "Rapor");
+    }
+    string Secili(string? durum) => f.Durum == durum ? "secili" : "";
+}
+
+@if (dn is not null)
+{
+    @* Yönetici bir danışmanın öğrencilerine bakıyor: danışman kartı + ofis bilgisi *@
+    <div class="su-kart mb-4">
+        <div class="su-kart-govde">
+            <div class="row g-4 align-items-start">
+                <div class="col-lg-7">
+                    <partial name="_OfisKarti" model="(dn.TamAd, (string?)dn.Eposta, dn.Ofis)" />
+                </div>
+                <div class="col-lg-5">
+                    <div class="small text-secondary mb-1">Bölüm</div>
+                    <div class="fw-semibold mb-3">@dn.Bolum</div>
+                    <div class="small text-secondary">Aşağıda bu danışmanın <strong>aktif</strong> danışmanlığını yürüttüğü öğrenciler listelenir. Kartlar ve filtreler sadece bu öğrencileri kapsar.</div>
+                    <a asp-controller="Rapor" asp-action="Index" class="btn btn-sm btn-outline-secondary mt-3"><i class="bi bi-arrow-left me-1"></i>Bölüm özetine dön</a>
+                    <a asp-action="Index" class="btn btn-sm btn-outline-primary mt-3"><i class="bi bi-people me-1"></i>Tüm öğrenciler</a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg">
+        <a class="su-sayac @Secili(null)" asp-route-kapsam="@f.Kapsam" asp-route-danismanId="@f.DanismanId">
+            <div class="su-sayac-sayi">@Model.Ozet.Toplam</div>
+            <div class="su-sayac-etiket">Toplam öğrenci</div>
+        </a>
+    </div>
+    <div class="col-6 col-lg">
+        <a class="su-sayac uyari @Secili("form-eksik")" asp-route-durum="form-eksik" asp-route-kapsam="@f.Kapsam" asp-route-danismanId="@f.DanismanId">
+            <div class="su-sayac-sayi">@Model.Ozet.FormEksik</div>
+            <div class="su-sayac-etiket">Bilgi formu eksik</div>
+        </a>
+    </div>
+    <div class="col-6 col-lg">
+        <a class="su-sayac altin @Secili("burs")" asp-route-durum="burs" asp-route-kapsam="@f.Kapsam" asp-route-danismanId="@f.DanismanId">
+            <div class="su-sayac-sayi">@Model.Ozet.BursIhtiyaci</div>
+            <div class="su-sayac-etiket">Burs ihtiyacı bildiren</div>
+        </a>
+    </div>
+    <div class="col-6 col-lg">
+        <a class="su-sayac @Secili("ek-is")" asp-route-durum="ek-is" asp-route-kapsam="@f.Kapsam" asp-route-danismanId="@f.DanismanId">
+            <div class="su-sayac-sayi">@Model.Ozet.EkIs</div>
+            <div class="su-sayac-etiket">Ek işte çalışan</div>
+        </a>
+    </div>
+    <div class="col-6 col-lg">
+        <a class="su-sayac kritik @Secili("oncelikli")" asp-route-durum="oncelikli" asp-route-kapsam="@f.Kapsam" asp-route-danismanId="@f.DanismanId" title="Burs ihtiyacı + düşük gelir veya ek iş, ya da son 6 ayda devamsızlık notu">
+            <div class="su-sayac-sayi">@Model.Ozet.Oncelikli</div>
+            <div class="su-sayac-etiket">Öncelikli takip</div>
+        </a>
+    </div>
+    <div class="col-6 col-lg">
+        <a class="su-sayac kritik @Secili("ders-eksik")" asp-route-durum="ders-eksik" asp-route-kapsam="@f.Kapsam" asp-route-danismanId="@f.DanismanId" title="Zamanı geçtiği hâlde hiç alınmamış ya da kalınıp tekrar alınmamış zorunlu dersi olan öğrenciler">
+            <div class="su-sayac-sayi">@Model.Ozet.DersEksik</div>
+            <div class="su-sayac-etiket">Eksik / kalan zorunlu ders</div>
+        </a>
+    </div>
+</div>
+
+<div class="su-kart mb-4">
+    <div class="su-kart-govde">
+        <form method="get" class="row g-2 align-items-end">
+            @if (f.DanismanId is int seciliId)
+            {
+                <input type="hidden" name="DanismanId" value="@seciliId" />
+            }
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="Arama">Ara</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input class="form-control" id="Arama" name="Arama" value="@f.Arama" placeholder="Ad, soyad veya öğrenci no" />
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small fw-semibold" for="Sinif">Sınıf</label>
+                <select class="form-select" id="Sinif" name="Sinif">
+                    <!option value="">Tümü</!option>
+                    @for (byte s = 1; s <= 4; s++)
+                    {
+                        <!option value="@s" selected="@(f.Sinif == s)">@s. sınıf</!option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small fw-semibold" for="Durum">Durum</label>
+                <select class="form-select" id="Durum" name="Durum">
+                    <!option value="">Tümü</!option>
+                    <!option value="form-eksik" selected="@(f.Durum == "form-eksik")">Formu eksik</!option>
+                    <!option value="burs" selected="@(f.Durum == "burs")">Burs ihtiyacı</!option>
+                    <!option value="ek-is" selected="@(f.Durum == "ek-is")">Ek işte çalışan</!option>
+                    <!option value="not-var" selected="@(f.Durum == "not-var")">Notu olan</!option>
+                    <!option value="staj" selected="@(f.Durum == "staj")">Staj arayan</!option>
+                    <!option value="is" selected="@(f.Durum == "is")">İş arayan</!option>
+                    <!option value="oncelikli" selected="@(f.Durum == "oncelikli")">Öncelikli takip</!option>
+                    <!option value="ders-eksik" selected="@(f.Durum == "ders-eksik")">Eksik / kalan zorunlu ders</!option>
+                </select>
+            </div>
+            @if (Model.KapsamSecimiVar)
+            {
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold" for="Kapsam">Kapsam</label>
+                    <select class="form-select" id="Kapsam" name="Kapsam">
+                        <!option value="tum" selected="@(f.Kapsam != "benim")">Tüm bölüm</!option>
+                        <!option value="benim" selected="@(f.Kapsam == "benim")">Danışmanı olduklarım</!option>
+                    </select>
+                </div>
+            }
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Filtrele</button>
+                <a asp-action="Index" asp-route-danismanId="@f.DanismanId" class="btn btn-outline-secondary" title="Filtreleri temizle"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <div class="text-secondary small">@Model.Sonuc.Toplam öğrenci listeleniyor</div>
+    @if (Model.Epostalar is { Count: > 0 } epostalar)
+    {
+        @* Listelenen öğrencilere toplu e-posta: adresler gizli alıcı (BCC) olarak eklenir, öğrenciler birbirinin adresini görmez. *@
+        <div class="d-flex gap-2">
+            @if (epostalar.Count <= 60)
+            {
+                <a class="btn btn-sm btn-outline-primary" href="mailto:?bcc=@(string.Join(",", epostalar))"><i class="bi bi-envelope-paper me-1"></i>Bu @epostalar.Count öğrenciye e-posta yaz</a>
+            }
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="epostaKopyala" data-epostalar="@(string.Join("; ", epostalar))"><i class="bi bi-clipboard me-1"></i>Adresleri kopyala</button>
+        </div>
+    }
+</div>
+
+@if (Model.Sonuc.Kayitlar.Count == 0)
+{
+    <div class="su-kart">
+        <div class="su-kart-govde text-center text-secondary py-5">
+            <i class="bi bi-search" style="font-size:2rem"></i>
+            <div class="mt-2">Bu filtrelere uyan öğrenci bulunamadı.</div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var o in Model.Sonuc.Kayitlar)
+        {
+            <div class="col-md-6 col-xl-4">
+                <div class="su-kart h-100">
+                    <a class="su-ogrenci rounded" asp-action="Detay" asp-route-id="@o.Id">
+                        <partial name="_Avatar" model="(o.Id, o.AdSoyad, o.FotografVar, false)" />
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="su-ogrenci-ad text-truncate">@o.AdSoyad</div>
+                            <div class="su-ogrenci-alt">@o.OgrenciNo · @o.Sinif. sınıf</div>
+                            @if (Model.DanismanSutunuGoster)
+                            {
+                                <div class="su-ogrenci-alt text-truncate"><i class="bi bi-person-video3 me-1"></i>@(o.Danisman ?? "Danışman atanmamış")</div>
+                            }
+                            <div>
+                                @if (!o.FormVar) { <span class="su-etiket eksik">Form eksik</span> }
+                                @if (o.BursIhtiyaci) { <span class="su-etiket burs">Burs ihtiyacı</span> }
+                                @if (o.EkIsteCalisiyor) { <span class="su-etiket ekis">Ek işte</span> }
+                                @if (o.Oncelikli) { <span class="su-etiket oncelik"><i class="bi bi-flag-fill"></i> Öncelikli</span> }
+                                @if (o.DersEksik) { <span class="su-etiket eksik"><i class="bi bi-journal-x"></i> Eksik ders</span> }
+                                @if (o.NotSayisi > 0) { <span class="su-etiket not"><i class="bi bi-journal-text"></i> @o.NotSayisi not</span> }
+                            </div>
+                        </div>
+                        <i class="bi bi-chevron-right text-secondary"></i>
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+
+    <partial name="_Sayfalama" model="(Model.Sonuc.Sayfa, Model.Sonuc.ToplamSayfa)" />
+}
+
+@section Scripts {
+<script>
+    // Filtrelenen öğrencilerin e-posta adreslerini panoya kopyalar (Outlook vb. için).
+    document.getElementById('epostaKopyala')?.addEventListener('click', async e => {
+        const btn = e.currentTarget;
+        try {
+            await navigator.clipboard.writeText(btn.dataset.epostalar);
+            btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Kopyalandı';
+        } catch {
+            prompt('Adresleri kopyalayın:', btn.dataset.epostalar);
+        }
+    });
+</script>
+}

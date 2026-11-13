@@ -22,4 +22,6 @@ public class Bolum
 
     public ICollection<Ogrenci> Ogrenciler { get; set; } = new List<Ogrenci>();
     public ICollection<Personel> Personeller { get; set; } = new List<Personel>();
+    public ICollection<Ders> Dersler { get; set; } = new List<Ders>();
+    public ICollection<SecmeliKurali> SecmeliKurallari { get; set; } = new List<SecmeliKurali>();
 }

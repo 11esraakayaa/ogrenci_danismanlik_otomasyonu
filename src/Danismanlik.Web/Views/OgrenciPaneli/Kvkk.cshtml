@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "Kişisel Verilerin Korunması";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><span><i class="bi bi-shield-lock me-1"></i>Aydınlatma metni ve açık rıza (sürüm @Kvkk.GuncelSurum)</span></div>
+            <div class="su-kart-govde">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+                <p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında, Selçuk Üniversitesi veri sorumlusu olarak öğrenci danışmanlık hizmetinin yürütülmesi amacıyla aşağıdaki bilgileri işlemektedir.</p>
+
+                <h3 class="h6 fw-bold mt-3">İşlenen veriler</h3>
+                <ul>
+                    <li>İletişim bilgileri: cep telefonu, kişisel e-posta, ikamet adresi, acil durumda ulaşılacak kişi</li>
+                    <li>Vesikalık fotoğraf</li>
+                    <li>Barınma durumu, ailenin gelir aralığı, burs bilgisi ve burs ihtiyacı</li>
+                    <li>Ek işte çalışma durumu, ilgi alanları ve kariyer hedefi</li>
+                    <li>Danışman öğretim elemanınızın danışmanlık sürecinde aldığı notlar</li>
+                </ul>
+
+                <h3 class="h6 fw-bold mt-3">Kimler görebilir?</h3>
+                <p>Bu bilgileri yalnızca <strong>danışmanınız</strong> ile <strong>bölüm başkanınız</strong> görebilir. Danışmanınız değişirse yeni danışmanınız da erişebilir. Bilgilerinize yapılan her erişim kayıt altına alınır.</p>
+
+                <h3 class="h6 fw-bold mt-3">Haklarınız</h3>
+                <p>Bilgilerinizi istediğiniz zaman güncelleyebilir; KVKK'nın 11. maddesi kapsamındaki haklarınız için üniversitenin KVKK birimine başvurabilirsiniz.</p>
+
+                <div class="alert alert-secondary small mb-3">
+                    <i class="bi bi-info-circle me-1"></i>Bu metin bitirme projesi kapsamında hazırlanmış örnek bir metindir. Gerçek kullanımda üniversitenin hukuk birimi tarafından onaylanmış metin kullanılmalıdır.
+                </div>
+
+                <form method="post" asp-action="Kvkk">
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" value="true" id="onayliyorum" name="onayliyorum" />
+                        <label class="form-check-label fw-semibold" for="onayliyorum">Aydınlatma metnini okudum, kişisel verilerimin danışmanlık amacıyla işlenmesine açık rıza veriyorum.</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Onayla ve forma geç</button>
+                    <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

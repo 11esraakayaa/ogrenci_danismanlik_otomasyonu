@@ -1,19 +1,21 @@
-using Danismanlik.Application.Raporlar;
+using Danismanlik.Domain.Sabitler;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Danismanlik.Web.Controllers;
 
-/// <summary>
-/// Şimdilik tek sayfa: veritabanı özeti (ara sunum için).
-/// Controller veritabanını doğrudan tanımaz; Application katmanındaki arayüzü kullanır.
-/// </summary>
-public class HomeController(IVeritabaniOzetiServisi ozetServisi) : Controller
+/// <summary>Giriş sonrası kullanıcıyı rolüne uygun ana sayfaya yönlendirir.</summary>
+public class HomeController : Controller
 {
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public IActionResult Index()
     {
-        var ozet = await ozetServisi.GetirAsync(ct);
-        return View(ozet);
+        if (User.IsInRole(Roller.Ogrenci)) return RedirectToAction("Index", "OgrenciPaneli");
+        if (User.IsInRole(Roller.BolumBaskani) || User.IsInRole(Roller.FakulteYoneticisi)) return RedirectToAction("Index", "Rapor");
+        if (User.IsInRole(Roller.Danisman)) return RedirectToAction("Index", "Ogrenciler");
+        if (User.IsInRole(Roller.SistemYoneticisi)) return RedirectToAction("Index", "Yonetim");
+        return RedirectToAction("ErisimEngellendi", "Hesap");
     }
 
+    [AllowAnonymous]
     public IActionResult Hata() => View();
 }

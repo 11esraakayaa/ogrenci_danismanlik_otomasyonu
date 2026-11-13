@@ -1,0 +1,28 @@
+@model (int Sayfa, int ToplamSayfa)
+@using Microsoft.AspNetCore.WebUtilities
+@{
+    if (Model.ToplamSayfa <= 1) return;
+
+    // Mevcut filtreleri (arama, sınıf...) koruyarak sadece sayfa numarasını değiştirir.
+    string Adres(int sayfa)
+    {
+        IDictionary<string, string?> parametreler = Context.Request.Query
+            .Where(q => !q.Key.Equals("sayfa", StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(q => q.Key, q => (string?)q.Value.ToString());
+        parametreler["sayfa"] = sayfa.ToString();
+        return QueryHelpers.AddQueryString(Context.Request.Path.ToString(), parametreler);
+    }
+
+    var bas = Math.Max(1, Model.Sayfa - 2);
+    var son = Math.Min(Model.ToplamSayfa, Model.Sayfa + 2);
+}
+<nav aria-label="Sayfalar" class="mt-4">
+    <ul class="pagination justify-content-center flex-wrap">
+        <li class="page-item @(Model.Sayfa == 1 ? "disabled" : "")"><a class="page-link" href="@Adres(Model.Sayfa - 1)">Önceki</a></li>
+        @for (var i = bas; i <= son; i++)
+        {
+            <li class="page-item @(i == Model.Sayfa ? "active" : "")"><a class="page-link" href="@Adres(i)">@i</a></li>
+        }
+        <li class="page-item @(Model.Sayfa == Model.ToplamSayfa ? "disabled" : "")"><a class="page-link" href="@Adres(Model.Sayfa + 1)">Sonraki</a></li>
+    </ul>
+</nav>

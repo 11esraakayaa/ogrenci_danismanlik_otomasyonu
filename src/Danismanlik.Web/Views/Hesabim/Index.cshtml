@@ -1,0 +1,153 @@
+@using Danismanlik.Application.Hesap
+@model HesabimSayfasi
+@{
+    var h = Model.Hesap;
+    ViewData["Title"] = "Hesabım";
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        @* ---- Hesap bilgileri ---- *@
+        <div class="su-kart mb-4">
+            <div class="su-kart-govde">
+                <div class="d-flex gap-3 align-items-center mb-3">
+                    <span class="su-avatar buyuk r1" style="width:72px;height:72px;font-size:1.5rem">@Gorunum.Basharfler(h.AdSoyad.Replace("Prof. Dr. ", "").Replace("Doç. Dr. ", "").Replace("Dr. Öğr. Üyesi ", ""))</span>
+                    <div>
+                        <h2 class="h5 fw-bold mb-1">@h.AdSoyad</h2>
+                        <div class="text-secondary small">@(h.Bolum ?? "")@(h.Fakulte is null ? "" : $" · {h.Fakulte}")</div>
+                    </div>
+                </div>
+                <dl class="su-anahtar-deger mb-0">
+                    <dt>Kullanıcı adı</dt><dd><code>@h.KullaniciAdi</code></dd>
+                    <dt>E-posta</dt><dd>@(h.Eposta ?? "—")</dd>
+                    @if (h.Unvan is not null)
+                    {
+                        <dt>Unvan</dt><dd>@h.Unvan</dd>
+                    }
+                    <dt>Roller</dt>
+                    <dd>
+                        @foreach (var r in h.Roller)
+                        {
+                            <div><span class="su-etiket ekis">@r.Rol</span>@if (r.Kapsam is not null) { <span class="small text-secondary">@r.Kapsam</span> }</div>
+                        }
+                    </dd>
+                </dl>
+                <div class="small text-secondary border-top mt-3 pt-2"><i class="bi bi-info-circle me-1"></i>Kimlik ve rol bilgileri OBİS'ten gelir; değişiklik için Bilgi İşlem ile iletişime geçin.</div>
+            </div>
+        </div>
+
+        @* ---- Son girişler ---- *@
+        <div class="su-kart mb-4">
+            <div class="su-kart-baslik"><span><i class="bi bi-clock-history me-1"></i>Son girişler</span></div>
+            <div class="su-kart-govde p-0">
+                @if (h.SonGirisler.Count == 0)
+                {
+                    <div class="p-3 small text-secondary">Kayıt yok.</div>
+                }
+                @foreach (var g in h.SonGirisler)
+                {
+                    <div class="su-satir">
+                        <span class="su-satir-etiket">@Gorunum.TarihSaat(g.Tarih)</span>
+                        <span class="small text-secondary">@(g.IpAdresi ?? "")</span>
+                    </div>
+                }
+            </div>
+            <div class="su-kart-govde border-top small text-secondary py-2">Tanımadığınız bir giriş görürseniz Bilgi İşlem'e bildirin.</div>
+        </div>
+
+        @* Şifre işlemleri bu sistemde yapılmaz: üniversitenin tek şifre (SSO) sistemi kullanılır. *@
+        <div class="su-dikkat bilgi">
+            <i class="bi bi-key"></i>
+            <div>Bu sisteme üniversitenin tek şifre hesabınızla girersiniz. Şifre işlemleri için Bilgi İşlem Daire Başkanlığı'nın şifre sayfasını kullanın.</div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        @if (Model.Ofis is not null)
+        {
+            var o = Model.Ofis;
+            <div class="su-kart mb-4" id="ofis">
+                <div class="su-kart-baslik"><span><i class="bi bi-geo-alt me-1"></i>Ofisim ve görüşme saatlerim</span></div>
+                <div class="su-kart-govde">
+                    <p class="small text-secondary">Bu bilgiler danışmanı olduğunuz öğrencilerin profil sayfasında görünür. Öğrenciler sizi odanızda kolayca bulabilir ve görüşme saatlerinizi bilir.</p>
+                    <form asp-action="OfisKaydet" method="post" novalidate>
+                        <div class="row g-2">
+                            <div class="col-md-8">
+                                <label asp-for="Ofis!.Bina" class="form-label small fw-semibold"></label>
+                                <input asp-for="Ofis!.Bina" class="form-control" placeholder="Örn. Mühendislik Fakültesi, Bilgisayar Müh. Binası" />
+                                <span asp-validation-for="Ofis!.Bina" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Ofis!.Kat" class="form-label small fw-semibold"></label>
+                                <input asp-for="Ofis!.Kat" class="form-control" placeholder="2. kat" />
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Ofis!.OdaNo" class="form-label small fw-semibold"></label>
+                                <input asp-for="Ofis!.OdaNo" class="form-control" placeholder="A-214" />
+                                <span asp-validation-for="Ofis!.OdaNo" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Ofis!.DahiliTelefon" class="form-label small fw-semibold"></label>
+                                <input asp-for="Ofis!.DahiliTelefon" class="form-control" placeholder="32145" />
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Ofis!.YolTarifi" class="form-label small fw-semibold"></label>
+                                <input asp-for="Ofis!.YolTarifi" class="form-control" placeholder="Örn. Ana girişten sağdaki merdivenle 2. kat, koridor sonu" />
+                            </div>
+                        </div>
+
+                        <h3 class="h6 fw-bold mt-4 mb-2" style="color:var(--su-lacivert)">Haftalık görüşme saatleri</h3>
+                        <div class="table-responsive">
+                            <table class="table su-tablo align-middle">
+                                <thead><tr><th>Gün</th><th>Var</th><th>Başlangıç</th><th>Bitiş</th><th>Not</th></tr></thead>
+                                <tbody>
+                                    @for (var i = 0; i < o.Saatler.Count; i++)
+                                    {
+                                        var s = o.Saatler[i];
+                                        <tr>
+                                            <td class="fw-semibold">
+                                                @Gunler.Ad(s.Gun)
+                                                <input type="hidden" name="Ofis.Saatler[@i].Gun" value="@((int)s.Gun)" />
+                                            </td>
+                                            <td>
+                                                @* Önce checkbox, sonra gizli "false": işaretliyse bağlayıcı ilk değeri ("true") alır. *@
+                                                <input class="form-check-input" type="checkbox" name="Ofis.Saatler[@i].Var" value="true" checked="@s.Var" aria-label="@Gunler.Ad(s.Gun) görüşme saati var" />
+                                                <input type="hidden" name="Ofis.Saatler[@i].Var" value="false" />
+                                            </td>
+                                            <td><input type="time" class="form-control form-control-sm" name="Ofis.Saatler[@i].Baslangic" value="@(s.Baslangic is TimeOnly b ? Gorunum.Saat(b) : "")" /></td>
+                                            <td><input type="time" class="form-control form-control-sm" name="Ofis.Saatler[@i].Bitis" value="@(s.Bitis is TimeOnly e ? Gorunum.Saat(e) : "")" /></td>
+                                            <td><input class="form-control form-control-sm" name="Ofis.Saatler[@i].Aciklama" value="@s.Aciklama" maxlength="150" placeholder="Randevusuz gelinebilir" /></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="text-danger small mb-2">@Html.ValidationMessage("Ofis.Saatler[0].Baslangic")@Html.ValidationMessage("Ofis.Saatler[1].Baslangic")@Html.ValidationMessage("Ofis.Saatler[2].Baslangic")@Html.ValidationMessage("Ofis.Saatler[3].Baslangic")@Html.ValidationMessage("Ofis.Saatler[4].Baslangic")@Html.ValidationMessage("Ofis.Saatler[0].Bitis")@Html.ValidationMessage("Ofis.Saatler[1].Bitis")@Html.ValidationMessage("Ofis.Saatler[2].Bitis")@Html.ValidationMessage("Ofis.Saatler[3].Bitis")@Html.ValidationMessage("Ofis.Saatler[4].Bitis")</div>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Kaydet</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="su-kart">
+                <div class="su-kart-baslik"><span><i class="bi bi-eye me-1"></i>Öğrencilerinizin gördüğü kart</span><span class="small text-secondary fw-normal">Önizleme (kayıtlı bilgiler)</span></div>
+                <div class="su-kart-govde">
+                    @{
+                        var onizlemeAd = h.AdSoyad;
+                        var onizleme = new OfisBilgisiDto(o.Bina, o.Kat, string.IsNullOrWhiteSpace(o.OdaNo) ? null : o.OdaNo, o.DahiliTelefon, o.YolTarifi,
+                            o.Saatler.Where(x => x.Var && x.Baslangic is not null && x.Bitis is not null)
+                             .Select(x => new OfisSaatiDto(x.Gun, x.Baslangic!.Value, x.Bitis!.Value, x.Aciklama)).ToList());
+                    }
+                    <partial name="_OfisKarti" model="(onizlemeAd, h.Eposta, (OfisBilgisiDto?)onizleme)" />
+                </div>
+            </div>
+        }
+        else if (User.IsInRole(Roller.Ogrenci))
+        {
+            <div class="su-kart">
+                <div class="su-kart-govde text-secondary">
+                    <i class="bi bi-info-circle me-1"></i>Danışmanınızın ofis ve görüşme saatlerini <a asp-controller="OgrenciPaneli" asp-action="Index">Profilim</a> sayfasında görebilirsiniz.
+                </div>
+            </div>
+        }
+    </div>
+</div>

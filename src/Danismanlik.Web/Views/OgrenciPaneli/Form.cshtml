@@ -1,0 +1,157 @@
+@model BilgiFormuDto
+@{
+    ViewData["Title"] = "Öğrenci Bilgi Formu";
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-9">
+        <p class="text-secondary">Bu form kâğıt öğrenci bilgi formunun yerini alır. Bilgileriniz yalnızca danışmanınız ve bölüm başkanınız tarafından görülebilir. Zorunlu alanlar <span class="text-danger">*</span> ile işaretlidir.</p>
+
+        <div class="su-adimlar" id="adimlar">
+            <button type="button" class="su-adim" data-adim="0"><span class="no">1</span>İletişim</button>
+            <button type="button" class="su-adim" data-adim="1"><span class="no">2</span>Barınma ve maddi durum</button>
+            <button type="button" class="su-adim" data-adim="2"><span class="no">3</span>Çalışma durumu</button>
+            <button type="button" class="su-adim" data-adim="3"><span class="no">4</span>Kendinizi tanıtın</button>
+        </div>
+
+        <form asp-action="Form" method="post" id="bilgiFormu" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="su-kart">
+                @* ---- 1. İletişim ---- *@
+                <fieldset class="su-kart-govde form-adim" data-adim="0">
+                    <legend class="h5 fw-bold" style="color:var(--su-lacivert)">İletişim bilgileri</legend>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="CepTelefonu" class="form-label fw-semibold small"></label> <span class="text-danger">*</span>
+                            <input asp-for="CepTelefonu" class="form-control" placeholder="05xx xxx xx xx" inputmode="tel" />
+                            <span asp-validation-for="CepTelefonu" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Eposta" class="form-label fw-semibold small"></label>
+                            <input asp-for="Eposta" class="form-control" placeholder="ornek@gmail.com" />
+                            <span asp-validation-for="Eposta" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-8">
+                            <label asp-for="Adres" class="form-label fw-semibold small"></label>
+                            <textarea asp-for="Adres" class="form-control" rows="2"></textarea>
+                            <span asp-validation-for="Adres" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Il" class="form-label fw-semibold small"></label>
+                            <input asp-for="Il" class="form-control" placeholder="Konya" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="AcilDurumKisi" class="form-label fw-semibold small"></label> <span class="text-danger">*</span>
+                            <input asp-for="AcilDurumKisi" class="form-control" placeholder="Ad Soyad (yakınlık derecesi)" />
+                            <span asp-validation-for="AcilDurumKisi" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="AcilDurumTelefon" class="form-label fw-semibold small"></label> <span class="text-danger">*</span>
+                            <input asp-for="AcilDurumTelefon" class="form-control" placeholder="05xx xxx xx xx" inputmode="tel" />
+                            <span asp-validation-for="AcilDurumTelefon" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </fieldset>
+
+                @* ---- 2. Barınma ve maddi durum ---- *@
+                <fieldset class="su-kart-govde form-adim" data-adim="1">
+                    <legend class="h5 fw-bold" style="color:var(--su-lacivert)">Barınma ve maddi durum</legend>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="BarinmaTuru" class="form-label fw-semibold small"></label>
+                            <select asp-for="BarinmaTuru" asp-items="Html.GetEnumSelectList<BarinmaTuru>()" class="form-select"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="GelirAraligi" class="form-label fw-semibold small"></label>
+                            <select asp-for="GelirAraligi" asp-items="Html.GetEnumSelectList<GelirAraligi>()" class="form-select"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="BursDurumu" class="form-label fw-semibold small"></label>
+                            <input asp-for="BursDurumu" class="form-control" placeholder="Örn. KYK Bursu" />
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <input asp-for="BursIhtiyaci" class="form-check-input" role="switch" />
+                                <label asp-for="BursIhtiyaci" class="form-check-label fw-semibold"></label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="small text-secondary mt-3"><i class="bi bi-info-circle me-1"></i>Bu bilgiler danışmanınızın sizi burs ve destek imkânlarına yönlendirebilmesi içindir.</div>
+                </fieldset>
+
+                @* ---- 3. Çalışma durumu ---- *@
+                <fieldset class="su-kart-govde form-adim" data-adim="2">
+                    <legend class="h5 fw-bold" style="color:var(--su-lacivert)">Çalışma durumu</legend>
+                    <div class="form-check form-switch mb-3">
+                        <input asp-for="EkIsteCalisiyor" class="form-check-input" role="switch" id="EkIsteCalisiyor" />
+                        <label asp-for="EkIsteCalisiyor" class="form-check-label fw-semibold"></label>
+                    </div>
+                    <div id="ekIsAlani">
+                        <label asp-for="EkIsAciklamasi" class="form-label fw-semibold small"></label>
+                        <input asp-for="EkIsAciklamasi" class="form-control" placeholder="Örn. Hafta içi akşamları kafede yarı zamanlı" />
+                    </div>
+                </fieldset>
+
+                @* ---- 4. Kendinizi tanıtın ---- *@
+                <fieldset class="su-kart-govde form-adim" data-adim="3">
+                    <legend class="h5 fw-bold" style="color:var(--su-lacivert)">Kendinizi tanıtın</legend>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="IlgiAlanlari" class="form-label fw-semibold small"></label>
+                            <textarea asp-for="IlgiAlanlari" class="form-control" rows="2" placeholder="Örn. Yapay zekâ, robotik, e-spor"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="KariyerHedefi" class="form-label fw-semibold small"></label>
+                            <textarea asp-for="KariyerHedefi" class="form-control" rows="2" placeholder="Mezun olduktan sonra ne yapmak istiyorsunuz?"></textarea>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="su-kart-govde border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary" id="geri"><i class="bi bi-arrow-left me-1"></i>Geri</button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-primary" id="ileri">İleri<i class="bi bi-arrow-right ms-1"></i></button>
+                        <button type="submit" class="btn btn-success" id="kaydet"><i class="bi bi-check2-circle me-1"></i>Kaydet</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // Adım adım form: tüm alanlar aynı formda kalır, sadece görünen adım değişir.
+    // Sunucu bir alanda hata dönerse, o alanın bulunduğu adım otomatik açılır.
+    (function () {
+        const adimlar = [...document.querySelectorAll('.form-adim')];
+        const dugmeler = [...document.querySelectorAll('.su-adim')];
+        const geri = document.getElementById('geri'), ileri = document.getElementById('ileri'), kaydet = document.getElementById('kaydet');
+        let aktif = 0;
+
+        function goster(i) {
+            aktif = i;
+            adimlar.forEach((a, n) => a.hidden = n !== i);
+            dugmeler.forEach((d, n) => { d.classList.toggle('aktif', n === i); d.classList.toggle('tamam', n < i); });
+            geri.style.visibility = i === 0 ? 'hidden' : 'visible';
+            ileri.hidden = i === adimlar.length - 1;
+            kaydet.hidden = i !== adimlar.length - 1;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        dugmeler.forEach((d, n) => d.addEventListener('click', () => goster(n)));
+        geri.addEventListener('click', () => goster(Math.max(0, aktif - 1)));
+        ileri.addEventListener('click', () => goster(Math.min(adimlar.length - 1, aktif + 1)));
+
+        const ekIs = document.getElementById('EkIsteCalisiyor'), ekIsAlani = document.getElementById('ekIsAlani');
+        const ekIsGuncelle = () => ekIsAlani.hidden = !ekIs.checked;
+        ekIs.addEventListener('change', ekIsGuncelle);
+        ekIsGuncelle();
+
+        const hata = document.querySelector('.field-validation-error');
+        const hataliAdim = hata ? adimlar.findIndex(a => a.contains(hata)) : -1;
+        goster(hataliAdim >= 0 ? hataliAdim : 0);
+    })();
+</script>
+}

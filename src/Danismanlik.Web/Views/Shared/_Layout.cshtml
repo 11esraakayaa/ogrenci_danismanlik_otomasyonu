@@ -1,37 +1,197 @@
+@using Danismanlik.Application.Kimlik
+@inject IKullaniciBaglamiSaglayici BaglamSaglayici
+@{
+    var k = await BaglamSaglayici.GetirAsync(User);
+    var aktifController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var aktifAction = ViewContext.RouteData.Values["action"]?.ToString();
+    string Aktif(string controller, string? action = null) =>
+        aktifController == controller && (action is null || aktifAction == action) ? "active" : "";
+    // Aktif rol (çoklu rolü olanda seçili olan); diğer roller menüden seçilebilir.
+    var rolMetni = k is null ? "" : string.Join(" · ", k.Roller.Select(r => Roller.GorunenAd(r.Rol)).Distinct());
+}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] · Öğrenci Danışmanlık Sistemi</title>
+    <meta name="theme-color" content="#1c458b" />
+    <title>@ViewData["Title"] · Öğrenci Danışmanlık Sistemi · Selçuk Üniversitesi</title>
+    <link rel="icon" type="image/png" href="~/img/selcuk-logo.png" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <header class="su-ust">
-        <div class="container d-flex align-items-center justify-content-between py-3">
-            <a class="su-marka" asp-controller="Home" asp-action="Index">
-                <span class="su-marka-ust">Selçuk Üniversitesi</span>
-                <span class="su-marka-alt">Öğrenci Danışmanlık Sistemi</span>
-            </a>
-        </div>
-        <nav class="su-menu">
-            <div class="container">
-                <a asp-controller="Home" asp-action="Index">Veritabanı Özeti</a>
+    <a class="visually-hidden-focusable" href="#icerik">İçeriğe atla</a>
+
+    <div class="su-ustbar">
+        <div class="container d-flex justify-content-between py-1">
+            <div>
+                <a href="https://www.selcuk.edu.tr" target="_blank" rel="noopener">Selçuk Üniversitesi</a>
+                <span class="ayrac">|</span>
+                <a href="https://www.selcuk.edu.tr" target="_blank" rel="noopener">Öğrenci Bilgi Sistemi (OBİS)</a>
             </div>
-        </nav>
+            <div class="d-none d-sm-block">Bilgi İşlem Daire Başkanlığı</div>
+        </div>
+    </div>
+
+    <header class="su-baslik">
+        <div class="container d-flex align-items-center justify-content-between py-2 gap-3">
+            <a class="su-marka" asp-controller="Home" asp-action="Index">
+                <img src="~/img/selcuk-logo.png" alt="Selçuk Üniversitesi logosu" />
+                <span>
+                    <span class="su-marka-ust d-block">SELÇUK ÜNİVERSİTESİ</span>
+                    <span class="su-marka-alt d-block">Öğrenci Danışmanlık Sistemi</span>
+                </span>
+            </a>
+
+            @if (k is not null)
+            {
+                <div class="dropdown">
+                    <button class="btn btn-link text-decoration-none text-reset p-0 su-kullanici" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="d-none d-md-block">
+                            <span class="su-kullanici-ad d-block">@k.AdSoyad</span>
+                            <span class="su-kullanici-rol d-block">@rolMetni @if (k.BirdenFazlaRolVar) { <span class="su-aktif-rol"><i class="bi bi-arrow-left-right"></i>rol değiştir</span> }</span>
+                        </span>
+                        <span class="su-avatar @Gorunum.AvatarRengi(k.KullaniciId)" style="width:42px;height:42px;font-size:.9rem">@Gorunum.Basharfler(k.AdSoyad)</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li class="px-3 py-2 d-md-none"><strong>@k.AdSoyad</strong><br /><small class="text-secondary">@rolMetni</small></li>
+                        <li><span class="dropdown-item-text small text-secondary">Kullanıcı adı: @User.Identity?.Name</span></li>
+                        @if (k.BirdenFazlaRolVar)
+                        {
+                            <li><hr class="dropdown-divider" /></li>
+                            <li><h6 class="dropdown-header">Hangi rolle çalışıyorsunuz?</h6></li>
+                            @foreach (var r in k.TumRoller)
+                            {
+                                var aktifMi = k.RolVarMi(r);
+                                <li class="su-rol-secici">
+                                    <form asp-controller="Hesabim" asp-action="RolDegistir" method="post">
+                                        <input type="hidden" name="rol" value="@r" />
+                                        <button type="submit" class="dropdown-item @(aktifMi ? "active" : "")" @(aktifMi ? "disabled" : "")>
+                                            <i class="bi @(aktifMi ? "bi-check-circle-fill" : "bi-circle") me-2"></i>@Roller.GorunenAd(r)
+                                        </button>
+                                    </form>
+                                </li>
+                            }
+                            <li><hr class="dropdown-divider" /></li>
+                        }
+                        <li><a class="dropdown-item" asp-controller="Hesabim" asp-action="Index"><i class="bi bi-person-gear me-2"></i>Hesabım</a></li>
+                        @if (k.PersonelId is not null)
+                        {
+                            <li><a class="dropdown-item" asp-controller="Hesabim" asp-action="Index" asp-fragment="ofis"><i class="bi bi-geo-alt me-2"></i>Ofis ve görüşme saatlerim</a></li>
+                        }
+                        <li><hr class="dropdown-divider" /></li>
+                        <li>
+                            <form asp-controller="Hesap" asp-action="Cikis" method="post">
+                                <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2"></i>Çıkış yap</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            }
+        </div>
     </header>
 
-    <main class="container py-4">
+    @if (k is not null)
+    {
+        <nav class="navbar navbar-expand-lg su-menu py-0" aria-label="Ana menü">
+            <div class="container">
+                <button class="navbar-toggler my-2" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu" aria-controls="anaMenu" aria-expanded="false" aria-label="Menüyü aç">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="anaMenu">
+                    <ul class="navbar-nav">
+                        @if (k.RolVarMi(Roller.Ogrenci))
+                        {
+                            <li class="nav-item"><a class="nav-link @Aktif("OgrenciPaneli", "Index")" asp-controller="OgrenciPaneli" asp-action="Index"><i class="bi bi-person-badge me-1"></i>Profilim</a></li>
+                            <li class="nav-item"><a class="nav-link @Aktif("OgrenciPaneli", "AkademikDurum")" asp-controller="OgrenciPaneli" asp-action="AkademikDurum"><i class="bi bi-mortarboard me-1"></i>Akademik Durumum</a></li>
+                            <li class="nav-item"><a class="nav-link @Aktif("OgrenciPaneli", "Form")" asp-controller="OgrenciPaneli" asp-action="Form"><i class="bi bi-ui-checks me-1"></i>Bilgi Formum</a></li>
+                        }
+                        @if (k.KapsamliYoneticiMi)
+                        {
+                            <li class="nav-item"><a class="nav-link @Aktif("Rapor")" asp-controller="Rapor" asp-action="Index"><i class="bi bi-bar-chart me-1"></i>Bölüm Özeti</a></li>
+                        }
+                        @if (k.RolVarMi(Roller.Danisman) || k.KapsamliYoneticiMi)
+                        {
+                            <li class="nav-item"><a class="nav-link @Aktif("Ogrenciler")" asp-controller="Ogrenciler" asp-action="Index"><i class="bi bi-people me-1"></i>@(k.KapsamliYoneticiMi ? "Öğrenciler" : "Öğrencilerim")</a></li>
+                        }
+                        @if (k.RolVarMi(Roller.SistemYoneticisi))
+                        {
+                            <li class="nav-item"><a class="nav-link @Aktif("Yonetim", "Index")" asp-controller="Yonetim" asp-action="Index"><i class="bi bi-speedometer2 me-1"></i>Sistem Özeti</a></li>
+                            <li class="nav-item"><a class="nav-link @Aktif("Yonetim", "Kullanicilar")" asp-controller="Yonetim" asp-action="Kullanicilar"><i class="bi bi-person-gear me-1"></i>Kullanıcılar</a></li>
+                            <li class="nav-item"><a class="nav-link @Aktif("Yonetim", "ErisimKayitlari")" asp-controller="Yonetim" asp-action="ErisimKayitlari"><i class="bi bi-shield-check me-1"></i>Erişim Kayıtları</a></li>
+                            <li class="nav-item"><a class="nav-link @Aktif("Yonetim", "Senkron")" asp-controller="Yonetim" asp-action="Senkron"><i class="bi bi-arrow-repeat me-1"></i>OBİS Senkronizasyonu</a></li>
+                        }
+                        <li class="nav-item"><a class="nav-link @Aktif("Hesabim")" asp-controller="Hesabim" asp-action="Index"><i class="bi bi-person-gear me-1"></i>@(k.PersonelId is not null ? "Hesabım ve Ofisim" : "Hesabım")</a></li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    }
+
+    <div class="su-sayfa-baslik">
+        <div class="container">
+            @if (ViewData["Ust"] is string ust)
+            {
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Ana sayfa</a></li>
+                        <li class="breadcrumb-item"><a href="@ViewData["UstAdres"]">@ust</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+                    </ol>
+                </nav>
+            }
+            <h1>@ViewData["Title"]</h1>
+        </div>
+    </div>
+
+    <main id="icerik" class="container py-4">
+        @if (TempData["Bildirim"] is string bildirim)
+        {
+            <div class="alert alert-@(TempData["BildirimTuru"] ?? "success") alert-dismissible fade show" role="alert">
+                @bildirim
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+            </div>
+        }
         @RenderBody()
     </main>
 
     <footer class="su-alt">
-        <div class="container py-3">
-            Bilgisayar Mühendisliği Uygulamaları · Bitirme Projesi · @DateTime.Now.Year
+        <div class="container py-4">
+            <div class="row g-4">
+                <div class="col-md-5 d-flex gap-3">
+                    <img src="~/img/selcuk-logo.png" alt="" class="su-alt-logo" />
+                    <div>
+                        <h6 class="mb-1">Selçuk Üniversitesi</h6>
+                        <div>Öğrenci Danışmanlık Sistemi</div>
+                        <div class="mt-2 small">Danışmanların öğrencilerini tanıması ve onlara ulaşabilmesi için geliştirilmiştir.</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <h6>Bağlantılar</h6>
+                    <ul class="list-unstyled mb-0">
+                        <li><a href="https://www.selcuk.edu.tr" target="_blank" rel="noopener">Selçuk Üniversitesi</a></li>
+                        <li><a href="https://www.selcuk.edu.tr" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a></li>
+                        <li><a href="https://www.selcuk.edu.tr" target="_blank" rel="noopener">Bilgi İşlem Daire Başkanlığı</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-4">
+                    <h6>İletişim</h6>
+                    <div>Alaeddin Keykubat Yerleşkesi</div>
+                    <div>Selçuklu / Konya</div>
+                </div>
+            </div>
+        </div>
+        <div class="su-alt-cizgi">
+            <div class="container py-2 d-flex justify-content-between flex-wrap gap-2">
+                <span>© @DateTime.Now.Year Selçuk Üniversitesi. Tüm hakları saklıdır.</span>
+                <span>Bilgisayar Mühendisliği Uygulamaları · Bitirme Projesi</span>
+            </div>
         </div>
     </footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1,0 +1,137 @@
+@using Danismanlik.Application.Akademik
+@model (AkademikDurumDto Durum, bool OgrenciGorunumu)
+@{
+    var a = Model.Durum;
+    string DurumSinifi(MufredatDurumu d) => d switch
+    {
+        MufredatDurumu.Gecti => "gecti",
+        MufredatDurumu.KosulluGecti => "kosullu",
+        MufredatDurumu.DevamEdiyor => "devam",
+        MufredatDurumu.Kaldi => "kaldi",
+        MufredatDurumu.Alinmadi => "alinmadi",
+        _ => "gelecek"
+    };
+    var oran = a.MufredatAkts == 0 ? 0 : Math.Min(100, a.TamamlananAkts * 100 / a.MufredatAkts);
+}
+
+@if (!a.MufredatVar)
+{
+    <div class="su-dikkat bilgi">
+        <i class="bi bi-info-circle"></i>
+        <div>Bu bölümün ders planı sistemde henüz yok. Müfredat ve transkript bilgisi OBİS entegrasyonu ile gelecek.</div>
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3">
+            <div class="su-sayac @(a.Gano < AkademikAnaliz.MezuniyetGanoSiniri ? "kritik" : "")">
+                <div class="su-sayac-sayi">@(a.Gano?.ToString("0.00") ?? "—")</div>
+                <div class="su-sayac-etiket">GANO</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="su-sayac altin">
+                <div class="su-sayac-sayi">@a.TamamlananAkts <small class="fs-6 text-secondary">/ @a.MufredatAkts</small></div>
+                <div class="su-sayac-etiket">Tamamlanan AKTS</div>
+                <div class="su-oran mt-2"><span style="width:@oran%"></span></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="su-sayac @(a.EksikZorunluSayisi > 0 ? "kritik" : "")">
+                <div class="su-sayac-sayi">@a.EksikZorunluSayisi</div>
+                <div class="su-sayac-etiket">Eksik / kalan zorunlu ders</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="su-sayac">
+                <div class="su-sayac-sayi">@a.SimdikiYariyil. <small class="fs-6 text-secondary">yarıyıl</small></div>
+                <div class="su-sayac-etiket">@a.SimdikiDonem</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="su-bolum mb-3">
+        <div class="su-bolum-baslik"><span class="su-ikon altin"><i class="bi bi-flag"></i></span>@(Model.OgrenciGorunumu ? "Ders kaydından önce dikkat et" : "Müfredat kontrolü")</div>
+        <div class="p-3 pb-2">
+            @if (a.Uyarilar.Count == 0)
+            {
+                <div class="su-dikkat iyi"><i class="bi bi-check-circle"></i><div>Zamanı gelmiş tüm zorunlu dersler alınmış ve geçilmiş; seçmeli havuzlar tamam.</div></div>
+            }
+            @foreach (var u in a.Uyarilar)
+            {
+                <div class="su-dikkat @u.Tur"><i class="bi @u.Ikon"></i><div>@u.Metin</div></div>
+            }
+        </div>
+    </div>
+
+    @if (a.Secmeliler.Count > 0)
+    {
+        <div class="su-bolum mb-3">
+            <div class="su-bolum-baslik"><span class="su-ikon mor"><i class="bi bi-list-check"></i></span>Seçmeli ders havuzları</div>
+            <div class="table-responsive">
+                <table class="table su-tablo mb-0">
+                    <thead><tr><th>Yarıyıl</th><th>Havuz</th><th class="text-end">Gereken</th><th class="text-end">Tamamlanan</th><th class="text-end">Devam eden</th><th>Durum</th></tr></thead>
+                    <tbody>
+                        @foreach (var s in a.Secmeliler)
+                        {
+                            var eksik = s.Eksik(a.SimdikiYariyil);
+                            var gelecek = s.Yariyil >= a.SimdikiYariyil && s.Tamamlanan < s.Gereken;
+                            <tr>
+                                <td>@s.Yariyil.</td>
+                                <td>@s.Tur.Ad()</td>
+                                <td class="text-end">@s.Gereken</td>
+                                <td class="text-end">@s.Tamamlanan</td>
+                                <td class="text-end">@s.DevamEden</td>
+                                <td>
+                                    @if (eksik) { <span class="su-durum kaldi">Eksik</span> }
+                                    else if (gelecek) { <span class="su-durum gelecek">Sırası gelmedi / sürüyor</span> }
+                                    else { <span class="su-durum gecti">Tamam</span> }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    @foreach (var grup in a.Dersler.GroupBy(d => d.Yariyil))
+    {
+        <div class="su-bolum mb-3">
+            <div class="su-bolum-baslik">
+                <span class="su-ikon"><i class="bi bi-journal-bookmark"></i></span>@grup.Key. yarıyıl
+                <span class="ms-auto small text-secondary fw-normal">@grup.Count(d => d.Durum is MufredatDurumu.Gecti or MufredatDurumu.KosulluGecti) / @grup.Count() ders tamam</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table su-tablo mb-0">
+                    <thead><tr><th>Kod</th><th>Ders</th><th>Tür</th><th class="text-end">AKTS</th><th>Not</th><th>Durum</th><th>Geçmiş denemeler</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in grup)
+                        {
+                            <tr class="@(d.Durum is MufredatDurumu.Kaldi or MufredatDurumu.Alinmadi ? "su-satir-sorun" : "")">
+                                <td class="text-nowrap"><code>@d.Kod</code></td>
+                                <td>@d.Ad</td>
+                                <td class="small text-secondary text-nowrap">@d.Tur.Ad()</td>
+                                <td class="text-end">@d.Akts</td>
+                                <td class="fw-semibold">@(d.SonHarfNotu ?? "—")</td>
+                                <td><span class="su-durum @DurumSinifi(d.Durum)">@d.Durum.Ad()</span></td>
+                                <td class="small text-secondary">
+                                    @if (d.Denemeler.Count > 1)
+                                    {
+                                        @(string.Join(" → ", d.Denemeler.Select(x => $"{x.AkademikYil} {x.Donem.Ad()}: {x.HarfNotu ?? x.Durum.Ad()}")))
+                                    }
+                                    else if (d.Denemeler.Count == 1)
+                                    {
+                                        @($"{d.Denemeler[0].AkademikYil} {d.Denemeler[0].Donem.Ad()}")
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    <div class="small text-secondary"><i class="bi bi-info-circle me-1"></i>Notlar ve ders planı OBİS'ten okunur. Bu sayfa notu değiştirmez; sadece ders planıyla karşılaştırır. GANO, AKTS ağırlıklı olarak hesaplanmıştır; resmî değer transkriptteki değerdir.</div>
+}

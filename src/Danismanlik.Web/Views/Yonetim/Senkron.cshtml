@@ -1,0 +1,41 @@
+@model IReadOnlyList<SenkronKaydiDto>
+@{
+    ViewData["Title"] = "OBİS Senkronizasyonu";
+}
+
+<div class="alert alert-info d-flex gap-3 align-items-start">
+    <i class="bi bi-plug fs-4"></i>
+    <div>
+        <strong>OBİS bağlantısı bir sonraki aşamada eklenecek.</strong>
+        <div class="small">Öğrenci, personel ve danışman atamaları OBİS'ten her gece otomatik çekilecek; bu sayfadan elle de başlatılabilecek. Şu an veriler sahte veri üreticisinden gelir.</div>
+    </div>
+</div>
+
+<div class="su-kart">
+    <div class="su-kart-baslik"><span><i class="bi bi-arrow-repeat me-1"></i>Senkronizasyon geçmişi</span></div>
+    @if (Model.Count == 0)
+    {
+        <div class="su-kart-govde text-secondary">Henüz senkronizasyon çalıştırılmadı.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table su-tablo">
+                <thead><tr><th>Başlangıç</th><th>Durum</th><th class="text-end">Eklenen</th><th class="text-end">Güncellenen</th><th class="text-end">Atama değişikliği</th><th>Hata</th></tr></thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        <tr>
+                            <td>@Gorunum.TarihSaat(s.Baslangic)</td>
+                            <td>@s.Durum.Ad()</td>
+                            <td class="text-end">@s.Eklenen</td>
+                            <td class="text-end">@s.Guncellenen</td>
+                            <td class="text-end">@s.AtamaDegisikligi</td>
+                            <td class="small text-danger">@s.HataMesaji</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

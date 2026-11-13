@@ -1,0 +1,73 @@
+@model VeritabaniOzetiDto
+@{
+    ViewData["Title"] = "Sistem Özeti";
+    var toplamOgrenci = Model.Bolumler.Sum(b => b.OgrenciSayisi);
+    var toplamForm = Model.Bolumler.Sum(b => b.FormuDolduranSayisi);
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><a class="su-sayac" asp-action="Kullanicilar" asp-route-rol="@Roller.Ogrenci"><div class="su-sayac-sayi">@toplamOgrenci</div><div class="su-sayac-etiket">Öğrenci <i class="bi bi-arrow-right-short"></i></div></a></div>
+    <div class="col-6 col-lg-3"><a class="su-sayac" asp-action="Kullanicilar" asp-route-rol="@Roller.Danisman"><div class="su-sayac-sayi">@Model.Bolumler.Sum(b => b.PersonelSayisi)</div><div class="su-sayac-etiket">Akademik personel <i class="bi bi-arrow-right-short"></i></div></a></div>
+    <div class="col-6 col-lg-3"><div class="su-sayac altin"><div class="su-sayac-sayi">@Gorunum.Yuzde(toplamOgrenci == 0 ? 0 : (double)toplamForm / toplamOgrenci)</div><div class="su-sayac-etiket">Bilgi formunu dolduran</div></div></div>
+    <div class="col-6 col-lg-3"><a class="su-sayac" href="#ornekler"><div class="su-sayac-sayi">@Model.DanismaniDegisenOgrenciSayisi</div><div class="su-sayac-etiket">Danışmanı değişmiş öğrenci <i class="bi bi-arrow-down-short"></i></div></a></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><span><i class="bi bi-database me-1"></i>Veritabanı tabloları</span></div>
+            <div class="table-responsive">
+                <table class="table su-tablo">
+                    <thead><tr><th>Tablo</th><th>Kaynak</th><th class="text-end">Kayıt</th></tr></thead>
+                    <tbody>
+                        @foreach (var t in Model.Tablolar)
+                        {
+                            <tr>
+                                <td><code>@t.Tablo</code></td>
+                                <td><span class="su-etiket @(t.Grup == "OBİS" ? "ekis" : t.Grup == "Kayıt" ? "not" : "burs")">@t.Grup</span></td>
+                                <td class="text-end">@t.KayitSayisi.ToString("N0")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="su-kart-govde small text-secondary border-top">OBİS tabloları sadece senkronizasyon tarafından yazılır; Sistem tabloları kullanıcıların girdiği veridir.</div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="su-kart mb-4">
+            <div class="su-kart-baslik"><span><i class="bi bi-building me-1"></i>Bölümler</span></div>
+            <div class="table-responsive">
+                <table class="table su-tablo">
+                    <thead><tr><th>Bölüm</th><th class="text-end">Öğrenci</th><th class="text-end">Personel</th><th class="text-end">Form</th></tr></thead>
+                    <tbody>
+                        @foreach (var b in Model.Bolumler)
+                        {
+                            <tr><td>@b.Bolum<div class="small text-secondary">@b.Fakulte</div></td><td class="text-end">@b.OgrenciSayisi</td><td class="text-end">@b.PersonelSayisi</td><td class="text-end">@Gorunum.Yuzde(b.FormDoldurmaOrani)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="su-kart" id="ornekler">
+            <div class="su-kart-baslik"><span><i class="bi bi-clock-history me-1"></i>Danışmanı değişen öğrenciler (örnek)</span></div>
+            <div class="su-kart-govde">
+                <p class="small text-secondary">Notlar öğrenciye bağlı olduğu için yeni danışman eski notları da görür.</p>
+                @foreach (var o in Model.DanismaniDegisenOrnekler)
+                {
+                    <div class="su-not">
+                        <div class="fw-semibold">@o.OgrenciNo · @o.AdSoyad <span class="text-secondary fw-normal small">(@o.Sinif. sınıf, @o.NotSayisi not)</span></div>
+                        <ul class="mb-0 small">
+                            @foreach (var g in o.DanismanGecmisi)
+                            {
+                                <li>@g.Danisman: @Gorunum.Tarih(g.Baslangic) – @(g.Bitis is DateOnly b ? Gorunum.Tarih(b) : "devam ediyor")</li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -28,6 +28,7 @@ public class Ogrenci
     public ICollection<DanismanNotu> Notlar { get; set; } = new List<DanismanNotu>();
     public ICollection<KvkkOnay> KvkkOnaylari { get; set; } = new List<KvkkOnay>();
     public ICollection<Gorusme> Gorusmeler { get; set; } = new List<Gorusme>();
+    public ICollection<OgrenciDers> Dersler { get; set; } = new List<OgrenciDers>();
 
     // Setter'ı olmadığı için EF Core bunu tabloya kolon olarak eklemez.
     public string AdSoyad => $"{Ad} {Soyad}";
