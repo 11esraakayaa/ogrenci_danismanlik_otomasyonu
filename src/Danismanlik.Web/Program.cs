@@ -1,5 +1,6 @@
 using System.Globalization;
 using Danismanlik.Infrastructure;
+using Danismanlik.Web.Filtreler;
 using Danismanlik.Web.Kimlik;
 using Microsoft.AspNetCore.Authentication;
 using Danismanlik.Infrastructure.Kimlik;
@@ -18,6 +19,8 @@ builder.Services.AddControllersWithViews(o =>
 {
     // Tüm POST formlarında CSRF koruması: sahte bir siteden gönderilen form reddedilir.
     o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    // Jeton geçersizse boş 400 sayfası yerine açıklamalı yönlendirme (bkz. Filtreler/AntiforgeryHataFiltresi).
+    o.Filters.Add<AntiforgeryHataFiltresi>();
 });
 
 builder.Services.AddAltyapi(builder.Configuration);

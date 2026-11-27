@@ -7,6 +7,10 @@
     string Aktif(string controller, string? action = null) =>
         aktifController == controller && (action is null || aktifAction == action) ? "active" : "";
     // Aktif rol (çoklu rolü olanda seçili olan); diğer roller menüden seçilebilir.
+    // "Geri" butonu: rolün ana sayfaları dışındaki tüm sayfalarda (mobilde de görünür).
+    string[] anaSayfalar = ["Home", "OgrenciPaneli", "Ogrenciler", "Rapor", "Yonetim"];
+    var anaSayfaMi = aktifAction == "Index" && anaSayfalar.Contains(aktifController) && ViewData["Ust"] is null;
+    var geriAdres = ViewData["UstAdres"] as string ?? Url.Action("Index", "Home");
     var rolMetni = k is null ? "" : string.Join(" · ", k.Roller.Select(r => Roller.GorunenAd(r.Rol)).Distinct());
 }
 <!DOCTYPE html>
@@ -142,7 +146,13 @@
                     </ol>
                 </nav>
             }
-            <h1>@ViewData["Title"]</h1>
+            <div class="d-flex align-items-center gap-2">
+                @if (k is not null && !anaSayfaMi)
+                {
+                    <a class="su-geri" href="@geriAdres" data-geri title="Geri dön" aria-label="Geri dön"><i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline">Geri</span></a>
+                }
+                <h1>@ViewData["Title"]</h1>
+            </div>
         </div>
     </div>
 
@@ -192,6 +202,19 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Geri butonu: aynı siteden gelindiyse tarayıcı geçmişine dön (filtreler korunur);
+        // değilse (ör. not ekledikten sonra yenilenen sayfa) bağlantıdaki üst sayfaya git.
+        document.querySelectorAll('[data-geri]').forEach(a => a.addEventListener('click', e => {
+            try {
+                const onceki = new URL(document.referrer);
+                if (onceki.origin === location.origin && onceki.pathname !== location.pathname && history.length > 1) {
+                    e.preventDefault();
+                    history.back();
+                }
+            } catch { /* referrer yoksa bağlantı normal çalışır */ }
+        }));
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

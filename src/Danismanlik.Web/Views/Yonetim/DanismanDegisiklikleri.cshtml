@@ -1,0 +1,74 @@
+@model SayfaliSonuc<DanismanDegisikligiDto>
+@{
+    ViewData["Title"] = "Danışmanı Değişen Öğrenciler";
+    ViewData["Ust"] = "Sistem Özeti";
+    ViewData["UstAdres"] = Url.Action("Index");
+    var arama = ViewData["Arama"] as string;
+    var bolumId = ViewData["BolumId"] as int?;
+    var bolumler = ViewData["Bolumler"] as IReadOnlyList<BolumSecenegiDto> ?? [];
+}
+
+<p class="text-secondary">Danışman atamaları OBİS'ten gelir. Danışman değiştiğinde eski atama silinmez, bitiş tarihiyle saklanır. Danışman notları öğrenciye bağlı olduğu için yeni danışman eski notları da görür. Bilgi İşlem bu ekranı OBİS atamalarının doğru aktarıldığını kontrol etmek için kullanır; bunun için öğrenci numarası yeterlidir. Bu yüzden öğrencinin adı ve hakkında not olup olmadığı gösterilmez.</p>
+
+<div class="su-kart mb-4">
+    <div class="su-kart-govde">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold" for="arama">Ara</label>
+                <input class="form-control" id="arama" name="arama" value="@arama" placeholder="Öğrenci numarası" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="bolumId">Bölüm</label>
+                <select class="form-select" id="bolumId" name="bolumId">
+                    <!option value="">Tüm bölümler</!option>
+                    @foreach (var b in bolumler)
+                    {
+                        <!option value="@b.Id" selected="@(bolumId == b.Id)">@b.Ad</!option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button class="btn btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Filtrele</button>
+                <a asp-action="DanismanDegisiklikleri" class="btn btn-outline-secondary" title="Filtreleri temizle"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="su-kart">
+    <div class="su-kart-baslik"><span>@Model.Toplam öğrenci</span></div>
+    @if (Model.Toplam == 0)
+    {
+        <div class="su-kart-govde text-secondary">Bu filtrelere uyan öğrenci yok.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table su-tablo mb-0">
+                <thead><tr><th>Öğrenci no</th><th>Bölüm</th><th>Danışmanlık geçmişi</th></tr></thead>
+                <tbody>
+                    @foreach (var o in Model.Kayitlar)
+                    {
+                        <tr>
+                            <td class="text-nowrap"><code>@o.OgrenciNo</code><div class="small text-secondary">@o.Sinif. sınıf</div></td>
+                            <td class="small">@o.Bolum</td>
+                            <td>
+                                <div class="su-zaman mb-0">
+                                    @foreach (var g in o.Gecmis)
+                                    {
+                                        <div class="su-zaman-oge @(g.Bitis is null ? "aktif" : "") mb-1">
+                                            <span class="fw-semibold">@g.Danisman</span>
+                                            @if (g.Bitis is null) { <span class="su-etiket burs">Aktif</span> }
+                                            <div class="small text-secondary">@Gorunum.Tarih(g.Baslangic) – @(g.Bitis is DateOnly bt ? Gorunum.Tarih(bt) : "devam ediyor")</div>
+                                        </div>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Sayfalama" model="(Model.Sayfa, Model.ToplamSayfa)" />

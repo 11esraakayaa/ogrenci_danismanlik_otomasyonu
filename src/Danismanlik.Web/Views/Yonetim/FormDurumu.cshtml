@@ -1,0 +1,56 @@
+@model IReadOnlyList<FormDurumuSatiriDto>
+@{
+    ViewData["Title"] = "Bilgi Formu Durumu";
+    ViewData["Ust"] = "Sistem Özeti";
+    ViewData["UstAdres"] = Url.Action("Index");
+    var toplam = Model.Sum(x => x.OgrenciSayisi);
+    var form = Model.Sum(x => x.FormuDolduran);
+    var kvkk = Model.Sum(x => x.KvkkOnayli);
+    var guncel = Model.Sum(x => x.SonAltiAydaGuncellenen);
+    double Oran(int a) => toplam == 0 ? 0 : (double)a / toplam;
+}
+
+<p class="text-secondary">Öğrencilerin bilgi formunu doldurma durumu bölüm ve sınıf bazında. KVKK gereği sistem yöneticisi kişisel bilgileri göremez; bu sayfada sadece <strong>sayılar</strong> vardır. Düşük oranlı sınıflar için ilgili danışmanlara hatırlatma yapılabilir.</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="su-sayac"><div class="su-sayac-sayi">@toplam.ToString("N0")</div><div class="su-sayac-etiket">Öğrenci</div></div></div>
+    <div class="col-6 col-lg-3"><div class="su-sayac altin"><div class="su-sayac-sayi">@Gorunum.Yuzde(Oran(form))</div><div class="su-sayac-etiket">Formu dolduran (@form.ToString("N0"))</div></div></div>
+    <div class="col-6 col-lg-3"><div class="su-sayac"><div class="su-sayac-sayi">@Gorunum.Yuzde(Oran(kvkk))</div><div class="su-sayac-etiket">KVKK onayı veren (@kvkk.ToString("N0"))</div></div></div>
+    <div class="col-6 col-lg-3"><div class="su-sayac uyari"><div class="su-sayac-sayi">@((toplam - form).ToString("N0"))</div><div class="su-sayac-etiket">Formu eksik öğrenci</div></div></div>
+</div>
+
+@foreach (var bolum in Model.GroupBy(x => (x.Fakulte, x.Bolum)))
+{
+    var bToplam = bolum.Sum(x => x.OgrenciSayisi);
+    var bForm = bolum.Sum(x => x.FormuDolduran);
+    <div class="su-kart mb-4">
+        <div class="su-kart-baslik">
+            <span><i class="bi bi-building me-1"></i>@bolum.Key.Bolum <span class="small text-secondary fw-normal">· @bolum.Key.Fakulte</span></span>
+            <span class="small fw-normal">@Gorunum.Yuzde(bToplam == 0 ? 0 : (double)bForm / bToplam) doldurdu</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table su-tablo mb-0">
+                <thead><tr><th>Sınıf</th><th class="text-end">Öğrenci</th><th class="text-end">Formu dolduran</th><th style="min-width:160px">Oran</th><th class="text-end">KVKK onaylı</th><th class="text-end">Son 6 ayda güncellenen</th><th class="text-end">Eksik</th></tr></thead>
+                <tbody>
+                    @foreach (var s in bolum)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@s.Sinif. sınıf</td>
+                            <td class="text-end">@s.OgrenciSayisi</td>
+                            <td class="text-end">@s.FormuDolduran</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="su-oran flex-grow-1"><span style="width:@(Math.Round(s.Oran * 100))%"></span></div>
+                                    <span class="small">@Gorunum.Yuzde(s.Oran)</span>
+                                </div>
+                            </td>
+                            <td class="text-end">@s.KvkkOnayli</td>
+                            <td class="text-end">@s.SonAltiAydaGuncellenen</td>
+                            <td class="text-end @(s.OgrenciSayisi - s.FormuDolduran > 0 ? "text-danger fw-semibold" : "")">@(s.OgrenciSayisi - s.FormuDolduran)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

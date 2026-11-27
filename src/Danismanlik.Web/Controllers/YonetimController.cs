@@ -41,5 +41,17 @@ public class YonetimController(
         return View(await yonetim.ErisimKayitlariAsync(filtre, ct));
     }
 
+    /// <summary>Bilgi formu doldurma oranları: bölüm × sınıf (sadece sayılar).</summary>
+    public async Task<IActionResult> FormDurumu(CancellationToken ct) => View(await ozet.FormDurumuAsync(ct));
+
+    /// <summary>Danışmanı değişmiş öğrenciler ve danışmanlık geçmişleri.</summary>
+    public async Task<IActionResult> DanismanDegisiklikleri(string? arama, int? bolumId, int sayfa = 1, CancellationToken ct = default)
+    {
+        ViewData["Arama"] = arama;
+        ViewData["BolumId"] = bolumId;
+        ViewData["Bolumler"] = await ozet.BolumleriListeleAsync(ct);
+        return View(await ozet.DanismanDegisiklikleriAsync(arama, bolumId, sayfa, ct));
+    }
+
     public async Task<IActionResult> Senkron(CancellationToken ct) => View(await yonetim.SenkronKayitlariAsync(ct));
 }

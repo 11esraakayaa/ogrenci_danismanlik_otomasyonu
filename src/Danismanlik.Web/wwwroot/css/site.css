@@ -255,3 +255,14 @@ a.su-sayac:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(18, 
 /* ---- Rol değiştirici ---- */
 .su-rol-secici .dropdown-item.active { background: var(--su-lacivert); }
 .su-aktif-rol { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; font-weight: 600; color: var(--su-lacivert); background: var(--su-lacivert-acik); border-radius: 999px; padding: .1rem .55rem; }
+
+/* ---- Giriş ekranı: demo hesaplarına tek tıkla giriş ---- */
+.su-demo-liste { display: grid; gap: .4rem; }
+.su-demo-hesap { width: 100%; display: flex; align-items: center; gap: .65rem; padding: .5rem .7rem; border: 1px solid var(--su-cizgi); border-radius: 8px; background: var(--su-beyaz); color: var(--su-metin); font-size: .82rem; transition: background .1s, border-color .1s; }
+.su-demo-hesap:hover { background: var(--su-lacivert-acik); border-color: var(--su-lacivert); }
+.su-demo-hesap > .bi:first-child { font-size: 1.2rem; color: var(--su-lacivert); }
+
+/* ---- Sayfa başlığındaki "Geri" butonu ---- */
+.su-geri { display: inline-flex; align-items: center; gap: .35rem; flex-shrink: 0; padding: .3rem .65rem; border: 1px solid var(--su-cizgi); border-radius: 8px; color: var(--su-lacivert); background: var(--su-beyaz); font-size: .85rem; font-weight: 600; text-decoration: none; }
+.su-geri:hover { background: var(--su-lacivert-acik); border-color: var(--su-lacivert); color: var(--su-lacivert); }
+.su-geri .bi { font-size: 1.1rem; }

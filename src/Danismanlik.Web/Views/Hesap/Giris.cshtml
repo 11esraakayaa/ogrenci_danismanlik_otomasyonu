@@ -37,6 +37,10 @@
 
                         <form asp-action="Giris" method="post" novalidate>
                             <input type="hidden" asp-for="ReturnUrl" />
+                            @if (TempData["Bildirim"] is string bildirim)
+                            {
+                                <div class="alert alert-warning py-2 small" role="alert"><i class="bi bi-info-circle me-1"></i>@bildirim</div>
+                            }
                             <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
 
                             <div class="mb-3">
@@ -69,20 +73,37 @@
 
                 @if (demo)
                 {
+                    // Demo hesapları: butona basınca normal giriş formu bu kullanıcı adı ve demo şifresiyle gönderilir.
+                    var hesaplar = new (string Kullanici, string Ikon, string Rol, string Aciklama)[]
+                    {
+                        ("260010001", "bi-mortarboard", "Öğrenci", "1. sınıf · profil, KVKK, bilgi formu"),
+                        ("230010009", "bi-mortarboard-fill", "Öğrenci", "4. sınıf · eksik / kalan dersleri var"),
+                        ("100017", "bi-person-video3", "Danışman", "230010009'un danışmanı"),
+                        ("100001", "bi-diagram-3", "Bölüm Başkanı + Danışman", "rol değiştirebilir"),
+                        ("100002", "bi-building", "Dekan + Danışman", "rol değiştirebilir"),
+                        ("admin", "bi-gear", "Sistem Yöneticisi", "Bilgi İşlem")
+                    };
                     <div class="su-kart mt-3">
                         <div class="su-kart-govde small">
-                            <div class="fw-semibold mb-2"><i class="bi bi-info-circle me-1"></i>Demo hesapları (sadece geliştirme ortamında görünür)</div>
-                            <table class="table table-sm mb-2">
-                                <tbody>
-                                    <tr><td><code>260010001</code></td><td>Öğrenci (Bilgisayar Müh., 1. sınıf)</td></tr>
-                                    <tr><td><code>230010009</code></td><td>Öğrenci (4. sınıf, eksik/kalan dersleri olan örnek)</td></tr>
-                                    <tr><td><code>100017</code></td><td>Danışman (230010009'un danışmanı)</td></tr>
-                                    <tr><td><code>100001</code></td><td>Bölüm başkanı + danışman (rol değiştirebilir)</td></tr>
-                                    <tr><td><code>100002</code></td><td>Fakülte yöneticisi (dekan) + danışman (rol değiştirebilir)</td></tr>
-                                    <tr><td><code>admin</code></td><td>Sistem yöneticisi (bilgi işlem)</td></tr>
-                                </tbody>
-                            </table>
-                            <div class="text-secondary">Tüm demo hesaplarının şifresi: <code>Demo123!</code></div>
+                            <div class="fw-semibold mb-2"><i class="bi bi-lightning-charge me-1"></i>Demo hesapları — tek tıkla giriş</div>
+                            <div class="su-demo-liste">
+                                @foreach (var h in hesaplar)
+                                {
+                                    <form asp-action="Giris" method="post">
+                                        <input type="hidden" name="KullaniciAdi" value="@h.Kullanici" />
+                                        <input type="hidden" name="Sifre" value="@Danismanlik.Infrastructure.Veri.Tohum.SahteVeriUretici.DemoSifre" />
+                                        <button type="submit" class="su-demo-hesap">
+                                            <i class="bi @h.Ikon"></i>
+                                            <span class="flex-grow-1 text-start">
+                                                <span class="d-block fw-semibold">@h.Rol</span>
+                                                <span class="d-block text-secondary">@h.Kullanici · @h.Aciklama</span>
+                                            </span>
+                                            <i class="bi bi-box-arrow-in-right"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                            <div class="text-secondary mt-2">Demo sürümüdür; öğrenciler ve notlar uydurmadır. Şifre: <code>@Danismanlik.Infrastructure.Veri.Tohum.SahteVeriUretici.DemoSifre</code></div>
                         </div>
                     </div>
                 }
